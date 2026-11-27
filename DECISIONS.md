@@ -1,0 +1,97 @@
+# Decisions
+
+Choices made while building Routo that the brief did not specify. Each entry says what was decided, why, and where it lives, so it can be changed deliberately. Your answers to the plan's questions are recorded in [docs/BRIEF.md](docs/BRIEF.md#answers-to-the-plans-questions-17-nov-2026).
+
+Entries marked **Confirm** are ones I'd like you to look at before the phase that depends on them.
+
+## Money
+
+**D1. Money is whole paise; rates are basis points.** ₹650 is stored as `65000`, and 12% as `1200`. No floating point touches money, so the app, the admin dashboard and the database always agree to the paisa. See [money.ts](packages/shared/src/money.ts).
+
+**D2. GST is split out per seat, rounded to the nearest paisa (halves up).** A booking's totals are the sum of its seats, so cancelling one seat out of three removes exactly that seat's share. The ₹650 example from the plan comes out as fare ₹619.05, GST ₹30.95, commission ₹74.29 and driver ₹544.76. See [fare.ts](packages/shared/src/fare.ts).
+
+**D3. Commission is charged on the fare without GST.** You confirmed that commission comes from the driver's share; I chose to calculate it on the GST-exclusive fare, so the platform never takes a cut of tax.
+
+**D4. The default GST rate is 5%.** It is a placeholder: confirm the rate with a CA and change `platform_settings.gst_rate_bps`.
+
+**D5. The database checks the money identities.** On every booking, leg and seat, `total = fare + gst` and `driver_net = fare − commission` are CHECK constraints. Commission recorded on a booking can never be above 20%, even if settings were somehow bypassed.
+
+**D6. The rates in force are copied onto each booking.** Changing the commission or GST rate later does not rewrite past bookings.
+
+## Cancellations
+
+**D7. The fee applies from 24 hours before departure until bookings close.** Before the window: free. Inside it: 10% per seat, at most ₹100 per seat. After bookings close: no refund (setting `refund_after_booking_close`, default off). Driver cancels: full refund. See [cancellation.ts](packages/shared/src/cancellation.ts).
+
+**D8. Who keeps money that is not refunded.** *Decided 27 Nov 2026.* A seat cancelled after bookings close, or a no-show, is settled as if the passenger had travelled: the driver earns the fare less the normal commission. The fee for cancelling earlier, inside the 24-hour window, stays with the platform. Ledger postings follow this from Phase 5.
+
+## Seats, layouts and trips
+
+**D9. Four seat layouts ship with the schema.** `sedan_4` (front + 3 rear), `suv_6_bench` (front + 3 middle + 2 third row), `suv_6_captain` (front + 2 captain + 3 third row), and `tempo_12` (whole vehicle only, no individual seats). Seats are named by row and position seen from above: `1A` is the front passenger seat. Admins can add layouts; the database refuses a seventh seat or individual seats on a layout of more than 6.
+
+**D10. The six-seat cap is enforced three times.** A CHECK constraint on seat numbers, a unique key per trip, and triggers that only create seats from the vehicle's layout. A test switches every trigger off and shows the CHECK alone still refuses a seventh seat.
+
+**D11. Seat prices are stored per seat.** Seats start at the base price. The driver adjusts individual seats, for example the front seat at +₹50 and the third row at −₹100. Changing the base price later moves every unsold seat by the same amount, so the adjustments are kept. Sold seats keep the price the passenger paid.
+
+**D12. Once any seat is held or booked, a trip's route, vehicle, time and prices are locked.** Starting, ending and cancelling a trip will go through server functions (Phases 5–6) so refunds and the selfie check cannot be skipped. Clients can only move a trip between draft and scheduled.
+
+**D13. A trip's stops are copies of its route's hubs, chosen by the driver.** A stop must be a hub an admin attached to that route, in the same role (pickup or drop). A booking's pickup and drop must be stops of that very trip. All three are foreign keys, so there is no column anywhere that could hold a free-text location.
+
+**D14. Bookings close 60 minutes before departure, and a seat hold lasts 8 minutes.** These are accepted defaults, both settings. `trips.booking_closes_at` is computed by the database; any value a client sends is ignored. A trip cannot be published if its bookings would already be closed.
+
+**D15. Return deals are compared with the route's reference fare.** The trip copies the reference fare at the time it is listed, so later changes to the route do not alter the comparison shown for existing trips. A deal must be cheaper than that fare. The seed leaves the reference fare empty, so no trip can be a deal until an admin sets a real number. The shared `returnDealSaving()` returns the saving and the compared price together, never one without the other.
+
+**D16. A booking has legs.** The MVP always writes one leg; connected trips add more later. `booking_seats` carries the trip ID so the database can prove the seat, the leg and the stops belong to the same trip.
+
+## Double booking (rule 5)
+
+**D17. Two barriers, built in two phases.** Phase 1 adds the last line of defence: a unique index that allows one active booking per seat, whatever the code above it does. The tests race 8 transactions for one seat, 5 times over, and exactly one wins each time; a group booking that overlaps a taken seat fails as a whole. Phase 4 adds the hold function that passengers actually go through. It locks the seat rows in a fixed order, holds all requested seats or none, and lets unpaid holds expire. It gets its own race tests.
+
+## Drivers, KYC and roles
+
+**D18. Starting KYC makes the user a driver.** One account can be both passenger and driver. What a driver can do stays gated by `kyc_status`.
+
+**D19. KYC documents are split by what they describe.** The driver needs a driving licence, police verification and a photo. Each vehicle needs an RC, a permit and insurance. Approving a driver or a vehicle is refused until every required document is approved. Listing a trip is refused if a document expires before the travel date.
+
+**D20. Clients can only submit KYC; approval is admin-only.** A driver's app can move KYC from draft or rejected to submitted, and nothing else. Uploaded documents always arrive as pending. Changing a vehicle's registration number or layout sends it back for review.
+
+**D21. Admins are created by hand.** No screen grants the admin role. The first admin is created with one SQL statement (see the README), and further admins are granted by an existing admin.
+
+**D22. A driver sees a booking on their trip only once it is paid.** Unpaid holds are invisible to drivers.
+
+## Safety
+
+**D23. The manifest is a frozen snapshot.** It is written once, when bookings close, and the database refuses any later change to it. The PDF is rendered from the snapshot.
+
+**D24. A complaint's response deadline is 48 hours.** It is a setting (`complaint_response_hours`), fixed when the complaint is raised. Every status change is logged automatically.
+
+**D25. An SOS always arrives as open.** Whatever a client sends, the alert is stored as a fresh open alert, so no field can stop it reaching the dashboard.
+
+**D26. Family tracking links are long random tokens with an expiry.** The public page will be served by a server function, never by direct table access.
+
+**D27. The face-match result columns already exist.** `trip_selfies` has them; Phase 6 adds the stub interface that fills them.
+
+**D28. The "women only next to me" preference is self-declared.** It can only be set for a female passenger (CHECK constraint). Seat adjacency is worked out in Phase 4.
+
+## Payouts
+
+**D29. The ledger is append-only.** The database refuses edits and deletes. Each entry type has a fixed sign, and a correction is a new `adjustment` entry with a required note.
+
+**D30. Payouts are manual transfers, recorded with the bank reference.** `payouts.method` names the provider (`manual_bank_transfer` for now), and a paid payout must carry the bank reference (UTR). `payout_items` records which ledger entries each payout settled, and an entry can be settled only once.
+
+## Data and access
+
+**D31. Every table has row level security.** A test fails if a new table is added without it. App clients have no write access at all to bookings, payments, refunds, the ledger, payouts or manifests; those are written by server code only.
+
+**D32. Guards inside triggers stop clients setting protected fields.** Clients are allowed to update some tables, such as their profile, their driver record or their trip, but a trigger resets or refuses changes to fields they must not set, such as phone number, KYC status, ratings or trip status beyond draft and scheduled. Server code with the service role is not restricted by these guards.
+
+**D33. What others can see about a vehicle.** *Decided 27 Nov 2026.* The model, colour and seat layout stay public, so search results can show them. The registration number is shown only to passengers with a confirmed booking on that trip, from confirmation onwards, so they can find the car at pickup. In Phase 1 the whole approved vehicle row is still readable by anyone; Phase 4 closes this before search is built, and adds tests for it.
+
+**D34. Hub coordinates in the seed are approximate.** Each pin needs checking on a map before launch. Kashmere Gate ISBT is added as a second Delhi hub.
+
+**D35. Tests run on a throwaway Postgres 17, without Docker.** `pnpm test` starts its own Postgres through `embedded-postgres`, with a small stand-in for the parts of Supabase's `auth` schema the migrations use ([auth-shim.sql](supabase/tests/support/auth-shim.sql)). It also reproduces Supabase's default grants, to prove the migrations remove them. The real Supabase stack still has to apply the same migrations (`pnpm db:reset`) once Docker is installed.
+
+## Tooling
+
+**D36. Package versions are the latest stable at install time.** That is TypeScript 7.0, Vitest 5.1, Zod 4, the Supabase CLI 3.2 and Postgres 17, matching the local Supabase stack. Exact versions are in `pnpm-lock.yaml`.
+
+**D37. `packages/shared` is consumed as TypeScript source, with no build step.** The Expo and Next.js apps will compile it directly.

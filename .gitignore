@@ -1,0 +1,29 @@
+node_modules/
+.pnpm-store/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+.next/
+.expo/
+out/
+*.tsbuildinfo
+
+# Supabase CLI working files
+supabase/.temp/
+supabase/.branches/
+
+# Tool output
+coverage/
+.taste-skill/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
