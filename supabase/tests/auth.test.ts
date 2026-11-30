@@ -1,10 +1,10 @@
 /**
  * Phase 2: who can have an account, and what the apps learn about it.
- * The end-to-end sign-in flows (OTP, staff password) are tested against the
- * real auth service in supabase/tests/auth-api.test.ts.
+ * Staff sign-in with a password is tested against the real auth service in
+ * scripts/tests/create-staff-user.supabase.test.ts.
  */
 import { afterAll, describe, expect, it } from 'vitest';
-import { ERR, as, closeDb, pgError, sql, user } from './support/db.ts';
+import { ERR, as, closeDb, db, pgError, sql, user } from './support/db.ts';
 import { createApprovedDriver, createUser } from './support/fixtures.ts';
 
 afterAll(closeDb);
@@ -45,6 +45,47 @@ describe('who can have an account', () => {
     );
     expect(profile).toEqual({ full_name: 'Ops Desk', phone: null });
     expect(await sql('select role from public.user_roles where user_id = $1', [id])).toEqual([]);
+  });
+
+  // What the Supabase Auth admin API does: insert the user, then write
+  // app_metadata in a later statement of the same transaction.
+  async function insertThenStamp(app: object | null) {
+    const client = await db().connect();
+    try {
+      await client.query('begin');
+      const { rows } = await client.query<{ id: string }>(
+        `insert into auth.users (id, email, raw_app_meta_data)
+         values (gen_random_uuid(), $1, '{"provider":"email"}') returning id`,
+        [uniqueEmail()],
+      );
+      const id = rows[0]!.id;
+      if (app !== null) {
+        await client.query('update auth.users set raw_app_meta_data = raw_app_meta_data || $2 where id = $1', [
+          id,
+          JSON.stringify(app),
+        ]);
+      }
+      await client.query('commit');
+      return id;
+    } catch (error) {
+      await client.query('rollback').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  it('a staff account stamped after the insert, as the auth admin API does, is allowed', async () => {
+    const id = await insertThenStamp({ routo_staff: true });
+    expect(await sql('select 1 from public.profiles where id = $1', [id])).toHaveLength(1);
+    expect(await sql('select role from public.user_roles where user_id = $1', [id])).toEqual([]);
+  });
+
+  it('an email user still without the stamp at commit is refused, and nothing is kept', async () => {
+    const before = await sql<{ n: number }>('select count(*)::int as n from auth.users');
+    const err = await pgError(insertThenStamp(null));
+    expect(err.code).toBe(ERR.insufficientPrivilege);
+    expect(await sql<{ n: number }>('select count(*)::int as n from auth.users')).toEqual(before);
   });
 
   it('a staff flag sent as user metadata does not count', async () => {

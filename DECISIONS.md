@@ -54,7 +54,7 @@ Entries marked **Confirm** are ones I'd like you to look at before the phase tha
 
 **D20. Clients can only submit KYC; approval is admin-only.** A driver's app can move KYC from draft or rejected to submitted, and nothing else. Uploaded documents always arrive as pending. Changing a vehicle's registration number or layout sends it back for review.
 
-**D21. Admins are created by hand.** No screen grants the admin role. The first admin is created with one SQL statement (see the README), and further admins are granted by an existing admin.
+**D21. Admins are created by hand.** No screen grants the admin role. Admins are staff accounts that sign in with email and password, separate from passenger and driver phone accounts. They are created with `pnpm staff:create` (see the README), which uses the service role key from `.env`, works on the local stack unless told otherwise, and records each change in `audit_log`. Further admins can also be granted by an existing admin.
 
 **D22. A driver sees a booking on their trip only once it is paid.** Unpaid holds are invisible to drivers.
 

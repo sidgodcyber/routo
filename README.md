@@ -29,6 +29,7 @@ supabase/
                    trips, bookings and payments, payouts, safety, row level security
   seed.sql         Haldwani ↔ Delhi cities, hubs and routes
   tests/           Database tests: business rules, access rules, seat races
+scripts/           Operator commands: create-staff-user.mjs (pnpm staff:create), with tests
 docs/BRIEF.md      The brief and the answers to the plan's questions
 ```
 
@@ -42,7 +43,7 @@ docs/BRIEF.md      The brief and the answers to the plan's questions
 
 ```bash
 pnpm install
-cp .env.example .env        # Phase 1 reads nothing from it yet
+cp .env.example .env        # only pnpm staff:create reads it so far
 ```
 
 ## Run the tests
@@ -51,7 +52,15 @@ cp .env.example .env        # Phase 1 reads nothing from it yet
 pnpm test           # everything
 pnpm test:shared    # fare, cancellation and commission maths (about 2 s)
 pnpm test:db        # database tests (about 30 s)
+pnpm test:scripts   # the guards in scripts/ (localhost only, hidden password, no key in output)
 pnpm typecheck
+```
+
+With the local Supabase stack running (see below), two more suites run against the real thing:
+
+```bash
+pnpm test:db:supabase       # the database tests on Supabase; run `pnpm db:reset` afterwards
+pnpm test:scripts:supabase  # pnpm staff:create end to end: the new admin signs in, re-runs change nothing
 ```
 
 `pnpm test:db` needs no Docker and no running Supabase. It downloads nothing at run time. Each run:
@@ -81,14 +90,21 @@ pnpm db:reset       # applies supabase/migrations and supabase/seed.sql
 
 `pnpm db:types` writes the generated database types to `packages/shared/src/database.types.ts`.
 
-## Create the first admin
+## Create a staff user (admin)
 
-No screen grants the admin role. After signing up once through the app (Phase 2), run this in Studio's SQL editor, replacing the phone number. Supabase stores it with the country code and without the `+`.
+No screen grants the admin role. Admins are staff accounts: they sign in to the admin dashboard with an email and password, and are separate from the phone accounts passengers and drivers use. Create one with:
 
-```sql
-insert into public.user_roles (user_id, role)
-select id, 'admin' from public.profiles where phone = '919876543210';
+```bash
+pnpm staff:create --email ops@example.com --role admin
 ```
+
+- It reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `.env` and nowhere else. For the local stack, `pnpm exec supabase status` shows the service role key. The key is never printed.
+- It asks for the password at a hidden prompt, twice; it must be at least 12 characters. There is no `--password` option, so the password never lands in your terminal history.
+- It is safe to run again. An existing staff user is not recreated and keeps its password; only a missing role is added. If nothing is missing, it changes nothing.
+- It works on the local stack only. To use it on a hosted project, set that project's values in `.env`, add `--allow-remote`, and type the project ref when asked.
+- Each change is recorded in `audit_log` (action `staff.create` or `role.grant`, with no actor, since it comes from the command line).
+
+The script refuses an email that belongs to a non-staff account. Supabase refuses public email sign-ups, so staff accounts can only be made this way.
 
 ## Before launch
 
