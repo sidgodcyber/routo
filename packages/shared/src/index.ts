@@ -5,3 +5,4 @@ export * from './fare.ts';
 export * from './cancellation.ts';
 export * from './return-deal.ts';
 export * from './enums.ts';
+export * from './auth.ts';

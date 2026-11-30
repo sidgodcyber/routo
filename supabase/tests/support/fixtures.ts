@@ -24,7 +24,11 @@ let phoneCounter = randomInt(1_000_000, 9_000_000);
 export async function createUser(fullName = 'Test User'): Promise<string> {
   phoneCounter += 1;
   const phone = `9198${String(phoneCounter).padStart(8, '0')}`;
-  const [row] = await sql<{ id: string }>('insert into auth.users (phone) values ($1) returning id', [phone]);
+  // Real Supabase gives auth.users.id no default; GoTrue always supplies it.
+  const [row] = await sql<{ id: string }>(
+    'insert into auth.users (id, phone) values (gen_random_uuid(), $1) returning id',
+    [phone],
+  );
   await sql('update public.profiles set full_name = $2 where id = $1', [row!.id, fullName]);
   return row!.id;
 }

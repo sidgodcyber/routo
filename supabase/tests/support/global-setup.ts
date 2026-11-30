@@ -41,6 +41,22 @@ async function runFile(client: pg.Client, path: string): Promise<void> {
 }
 
 export default async function setup(): Promise<() => Promise<void>> {
+  // Run against an already-migrated database instead, such as the local Supabase
+  // stack after `pnpm db:reset`. The tests add rows; reset again afterwards.
+  const existing = process.env.ROUTO_TEST_DATABASE_URL;
+  if (existing) {
+    const client = new pg.Client({ connectionString: existing });
+    await client.connect();
+    const { rows } = await client.query<{ ok: boolean }>(
+      `select to_regclass('public.trips') is not null as ok`,
+    );
+    await client.end();
+    if (!rows[0]?.ok) {
+      throw new Error(`${existing} has no Routo schema; run \`pnpm db:reset\` first`);
+    }
+    return async () => {};
+  }
+
   const dataDir = await mkdtemp(join(tmpdir(), 'routo-pg-'));
   const port = await freePort();
   const password = 'routo-test';
