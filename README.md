@@ -17,7 +17,7 @@ One phone number is one account in both apps. The brief is in [docs/BRIEF.md](do
 | --- | --- | --- |
 | 1 | Schema, row level security, seed data | Done |
 | 2 | Auth (phone OTP) and roles, backend | Done |
-| 2b | App shells: both apps, shared UI, sign-in and profile | Approved, in progress |
+| 2b | App shells: both apps, shared UI, sign-in and profile | Done, ready to try on a phone |
 | 3 | Driver KYC and trip creation (Routo Partner, admin approval) | |
 | 4 | Search, seat map, seat holds (Routo) | |
 | 5 | Payments, cancellations, refunds | |
@@ -33,18 +33,20 @@ Which app each phase touches is in [docs/PLAN.md](docs/PLAN.md#phases).
 apps/passenger     Routo: Expo + Expo Router passenger app (phase 2b on)
 apps/driver        Routo Partner: Expo + Expo Router driver app (phase 2b on)
 apps/admin         Next.js operations dashboard (phase 3 on)
-packages/shared    Platform-free TypeScript: types, zod schemas, fare / cancellation /
-                   commission maths, client interfaces. Also used by admin and Edge Functions
+packages/shared    Platform-free TypeScript: database types, zod schemas, fare / cancellation /
+                   commission maths, which screen to show. Also used by admin and Edge Functions
 packages/ui        React Native UI only: theme, components and screens both apps share
 packages/mobile    React Native clients both apps share: Supabase (phase 2b), maps (phase 4),
                    payments (phase 5)
+apps/app-configs.test.ts   What each app asks Android for (Routo: never background location)
 e2e/               End-to-end tests against the local Supabase stack
 supabase/
   migrations/      The schema, in order: foundation, geography, drivers and vehicles,
                    trips, bookings and payments, payouts, safety, row level security
   seed.sql         Haldwani ↔ Delhi cities, hubs and routes
   tests/           Database tests: business rules, access rules, seat races
-scripts/           Operator commands: create-staff-user.mjs (pnpm staff:create), with tests
+scripts/           create-staff-user.mjs (pnpm staff:create), make-placeholder-icons.mjs
+                   (pnpm icons), with tests
 docs/BRIEF.md      The brief and the answers to the plan's questions
 docs/PLAN.md       The current plan: the two apps, shared packages, phases
 ```
@@ -59,16 +61,18 @@ docs/PLAN.md       The current plan: the two apps, shared packages, phases
 
 ```bash
 pnpm install
-cp .env.example .env        # only pnpm staff:create reads it so far
+cp .env.example .env        # read by pnpm staff:create and by both apps
 ```
 
 ## Run the tests
 
 ```bash
-pnpm test           # everything
-pnpm test:shared    # fare, cancellation and commission maths (about 2 s)
+pnpm test           # everything below, no Docker needed (about 2 minutes)
+pnpm test:shared    # fare, cancellation and commission maths, forms, which screen to show
+pnpm test:mobile    # session storage, config and error messages of packages/mobile
 pnpm test:db        # database tests (about 30 s)
 pnpm test:scripts   # the guards in scripts/ (localhost only, hidden password, no key in output)
+pnpm test:apps      # both apps' Android and iOS permissions, IDs and names (about 40 s)
 pnpm typecheck
 ```
 
@@ -82,6 +86,7 @@ pnpm test:e2e           # sign-in end to end over HTTP, like the apps (folder e2
 `pnpm test:e2e` covers:
 
 - [phone-otp.test.ts](e2e/phone-otp.test.ts): a test number signs in with 123456 and becomes a passenger, a wrong code is refused, signing in again makes no second account, and other numbers are refused.
+- [mobile-auth.test.ts](e2e/mobile-auth.test.ts): the sign-in and profile code both apps run (`packages/mobile`): sign in, complete the profile, which screen each app then shows, and sign out.
 - [staff-user.test.ts](e2e/staff-user.test.ts): `pnpm staff:create` makes an admin who signs in with email and password, re-runs change nothing, and public email sign-up stays closed.
 
 It cleans up the users it creates, so it can be run repeatedly.
@@ -121,9 +126,30 @@ No SMS is sent locally and no SMS account is needed. Sign in with a test number 
 | --- | --- |
 | +91 99999 00001 to +91 99999 00005 | 123456 |
 
-Any other number is refused with "No SMS provider is set up here". `e2e/phone-otp.test.ts` uses +91 99999 00005, so use the others for trying the apps. After editing `supabase/config.toml`, run `pnpm db:stop` and `pnpm db:start` so the auth service picks it up.
+Any other number is refused with "No SMS provider is set up here". The end-to-end tests use +91 99999 00004 and 00005 and delete those accounts, so use 00001 to 00003 for trying the apps. After editing `supabase/config.toml`, run `pnpm db:stop` and `pnpm db:start` so the auth service picks it up.
 
 Real SMS (MSG91) goes through Supabase's Send SMS hook; see D38 in [DECISIONS.md](DECISIONS.md).
+
+## Try the apps on a phone
+
+Both apps run in **Expo Go**, the free Expo app from the Play Store, on an Android phone on the same Wi-Fi as this computer. Nothing needs building.
+
+1. Start the local stack (`pnpm db:start`).
+2. In `.env`, point the apps at this computer. A phone cannot use `127.0.0.1`, which means the phone itself:
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=http://<this computer's Wi-Fi address>:54321
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY from `pnpm exec supabase status`>
+   ```
+   `ipconfig` shows the Wi-Fi address (IPv4). On the Android emulator, use `http://10.0.2.2:54321` instead. If Windows asks whether to let Docker through the firewall, allow it on private networks.
+3. Run `pnpm passenger` for Routo or `pnpm driver` for Routo Partner, and scan the QR code with Expo Go. After changing `.env`, restart with `pnpm passenger --clear` (or `pnpm driver --clear`) to clear the cache.
+4. Sign in with +91 99999 00001 and the code `123456`.
+
+What to expect in Phase 2b:
+
+- **Both apps:** phone sign-in, then a one-time profile (name, gender, optional emergency contact), then the tabs. Profile shows your details, lets you edit them, and signs out.
+- **Routo:** tabs Home, My Rides, Messages and Profile; the first three are placeholders until their phases.
+- **Routo Partner:** the same number signs in to the same account. Until KYC is started it shows "Become a Routo Partner"; verification opens in Phase 3. Tabs are Trips, Earnings and Profile.
+- In Expo Go, the apps show Expo Go's icon and name. Their own names, icons and permissions appear in a development build (`pnpm --filter @routo/passenger exec expo run:android`, which needs Android Studio). Background location needs that build too; it is used from Phase 6.
 
 ## Create a staff user (admin)
 
@@ -145,6 +171,8 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 
 - **Confirm the client's domain, then the package IDs, before the first Play Store upload.** Both apps use the working IDs `in.routo.app` (Routo) and `in.routo.partner` (Routo Partner), which assume the client owns `routo.in`. A package ID can never change once uploaded. They are set in each app's `app.config.ts`.
 - Point the Send SMS hook at the real SMS provider (MSG91) on the hosted project. The Twilio placeholders in `supabase/config.toml` are for the local stack only and must never be used on the hosted project (D38).
+- Replace the placeholder icons and splash images (`pnpm icons` draws them) with the real artwork.
+- Review the extra Android permissions Expo adds by default (`SYSTEM_ALERT_WINDOW`, storage), and block the ones the release builds do not need. `pnpm test:apps` lists what each app holds.
 - Check every hub pin on a map. The seed coordinates are approximate.
 - Set each route's reference fare in the admin dashboard. Until it is set, no trip on that route can be a return deal.
 - Confirm the GST rate with a CA (`platform_settings.gst_rate_bps`, default 5%).

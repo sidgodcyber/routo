@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  availableModes,
   formatIndianMobile,
   isAdmin,
+  isDriver,
   otpSchema,
   parseIndianMobile,
+  parseProfileForm,
   phoneInputSchema,
   profileFormSchema,
+  profileFormInputFrom,
   profileFormToRow,
   staffSignInSchema,
   toE164,
@@ -117,13 +119,57 @@ describe('staff sign-in', () => {
 });
 
 describe('roles', () => {
-  it('offers driver mode only to drivers', () => {
-    expect(availableModes({ roles: ['passenger'] })).toEqual(['passenger']);
-    expect(availableModes({ roles: ['passenger', 'driver'] })).toEqual(['passenger', 'driver']);
+  it('recognises drivers', () => {
+    expect(isDriver({ roles: ['passenger'] })).toBe(false);
+    expect(isDriver({ roles: ['passenger', 'driver'] })).toBe(true);
   });
 
   it('recognises admins', () => {
     expect(isAdmin({ roles: ['admin'] })).toBe(true);
     expect(isAdmin({ roles: ['passenger', 'driver'] })).toBe(false);
+  });
+});
+
+describe('parseProfileForm', () => {
+  const blank = { fullName: '', gender: undefined, emergencyContactName: '', emergencyContactPhone: '' };
+
+  it('accepts a name and gender, with the emergency contact left blank', () => {
+    expect(parseProfileForm({ ...blank, fullName: '  Asha Bisht ', gender: 'female' })).toEqual({
+      ok: true,
+      form: { fullName: 'Asha Bisht', gender: 'female' },
+    });
+  });
+
+  it('reads the emergency number however it was typed', () => {
+    const result = parseProfileForm({
+      fullName: 'Asha Bisht',
+      gender: 'female',
+      emergencyContactName: 'Ravi Bisht',
+      emergencyContactPhone: '+91 98765-43210',
+    });
+    expect(result).toMatchObject({ ok: true, form: { emergencyContactPhone: '9876543210' } });
+  });
+
+  it('says what is wrong next to each field', () => {
+    expect(parseProfileForm(blank)).toEqual({
+      ok: false,
+      errors: { fullName: 'Enter at least 2 letters', gender: 'Choose one' },
+    });
+    expect(parseProfileForm({ fullName: 'Asha', gender: 'female', emergencyContactName: 'Ravi', emergencyContactPhone: '' }))
+      .toEqual({ ok: false, errors: { emergencyContactPhone: 'Add both a name and a number for your emergency contact, or neither' } });
+    expect(parseProfileForm({ ...blank, fullName: 'Asha', gender: 'female', emergencyContactName: 'Ravi', emergencyContactPhone: '12345' }))
+      .toMatchObject({ ok: false, errors: { emergencyContactPhone: 'Enter a 10-digit Indian mobile number' } });
+  });
+});
+
+describe('profileFormInputFrom', () => {
+  it('starts blank for a new account', () => {
+    expect(profileFormInputFrom(null)).toEqual({ fullName: '', gender: undefined, emergencyContactName: '', emergencyContactPhone: '' });
+  });
+
+  it('shows a stored emergency number as the ten digits people type', () => {
+    expect(
+      profileFormInputFrom({ full_name: 'Asha', gender: 'female', emergency_contact_name: 'Ravi', emergency_contact_phone: '919876543210' }),
+    ).toEqual({ fullName: 'Asha', gender: 'female', emergencyContactName: 'Ravi', emergencyContactPhone: '9876543210' });
   });
 });

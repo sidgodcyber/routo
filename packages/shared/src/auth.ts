@@ -100,6 +100,51 @@ export function profileFormToRow(form: ProfileForm) {
   };
 }
 
+/** The profile form as typed: every field is text, and blank means "not given". */
+export interface ProfileFormInput {
+  fullName: string;
+  gender: string | undefined;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+}
+
+export type ProfileFormErrors = Partial<Record<keyof ProfileFormInput, string>>;
+
+export type ProfileFormResult = { ok: true; form: ProfileForm } | { ok: false; errors: ProfileFormErrors };
+
+/** Checks what was typed, and says what is wrong next to the field it is about. */
+export function parseProfileForm(input: ProfileFormInput): ProfileFormResult {
+  const blankToUndefined = (value: string) => (value.trim() === '' ? undefined : value);
+  const result = profileFormSchema.safeParse({
+    fullName: input.fullName,
+    gender: input.gender,
+    emergencyContactName: blankToUndefined(input.emergencyContactName),
+    emergencyContactPhone: blankToUndefined(input.emergencyContactPhone),
+  });
+  if (result.success) return { ok: true, form: result.data };
+
+  const errors: ProfileFormErrors = {};
+  for (const issue of result.error.issues) {
+    const field = issue.path[0] as keyof ProfileFormInput;
+    const message = field === 'gender' ? 'Choose one' : issue.message;
+    errors[field] ??= message;
+  }
+  return { ok: false, errors };
+}
+
+/** What a profile form starts with when editing an existing profile. */
+export function profileFormInputFrom(
+  account: Pick<Account, 'full_name' | 'gender' | 'emergency_contact_name' | 'emergency_contact_phone'> | null,
+): ProfileFormInput {
+  return {
+    fullName: account?.full_name ?? '',
+    gender: account?.gender ?? undefined,
+    emergencyContactName: account?.emergency_contact_name ?? '',
+    emergencyContactPhone:
+      account?.emergency_contact_phone == null ? '' : (parseIndianMobile(account.emergency_contact_phone) ?? ''),
+  };
+}
+
 export const staffSignInSchema = z.object({
   email: z.email('Enter your work email'),
   password: z.string().min(1, 'Enter your password'),
@@ -122,11 +167,9 @@ export const accountSchema = z.object({
 
 export type Account = z.infer<typeof accountSchema>;
 
-/** The two ways to use the mobile app. Driver mode needs the driver role. */
-export type AppMode = 'passenger' | 'driver';
-
-export function availableModes(account: Pick<Account, 'roles'>): AppMode[] {
-  return account.roles.includes('driver') ? ['passenger', 'driver'] : ['passenger'];
+/** Drivers have started KYC in Routo Partner. Everyone is also a passenger. */
+export function isDriver(account: Pick<Account, 'roles'>): boolean {
+  return account.roles.includes('driver');
 }
 
 export function isAdmin(account: Pick<Account, 'roles'>): boolean {

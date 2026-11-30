@@ -7,20 +7,26 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "pnpm -r typecheck && tsc -p supabase/tests/tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p e2e/tsconfig.json",
-    "test": "pnpm test:shared && pnpm test:db && pnpm test:scripts",
+    "typecheck": "pnpm -r typecheck && tsc -p supabase/tests/tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p e2e/tsconfig.json && tsc -p apps/tsconfig.json",
+    "test": "pnpm test:shared && pnpm test:mobile && pnpm test:db && pnpm test:scripts && pnpm test:apps",
     "test:shared": "pnpm --filter @routo/shared test",
+    "test:mobile": "pnpm --filter @routo/mobile test",
     "test:db": "vitest run --config supabase/tests/vitest.config.ts",
     "test:scripts": "vitest run --config scripts/tests/vitest.config.ts",
+    "test:apps": "vitest run --config apps/vitest.config.ts",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > packages/shared/src/database.types.ts",
     "test:db:supabase": "node supabase/tests/support/run-against-supabase.mjs",
     "test:e2e": "vitest run --config e2e/vitest.config.ts",
-    "staff:create": "node scripts/create-staff-user.mjs"
+    "staff:create": "node scripts/create-staff-user.mjs",
+    "passenger": "pnpm --filter @routo/passenger start",
+    "driver": "pnpm --filter @routo/driver start",
+    "icons": "node scripts/make-placeholder-icons.mjs"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "embedded-postgres": "17.11.0-beta.19",

@@ -40,7 +40,7 @@ Each app is then mostly its own screens and navigation, wiring `ui` to `mobile`,
 
 ## Phases
 
-Phases 1 and 2 are done (schema, RLS, seed; auth and roles on the backend). Phase 2 planned the sign-in screens for the single app; they move into the new Phase 2b.
+Phases 1, 2 and 2b are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile.
 
 | Phase | Scope | Routo | Routo Partner | Admin |
 | --- | --- | --- | --- | --- |

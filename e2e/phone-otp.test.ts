@@ -9,7 +9,7 @@
  * Needs `pnpm db:start`. Run with `pnpm test:e2e`.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accountSchema, availableModes, toE164, toStoredPhone } from '../packages/shared/src/auth.ts';
+import { accountSchema, isDriver, toE164, toStoredPhone } from '../packages/shared/src/auth.ts';
 import { authUsers, deleteAuthUser, localStack, myAccount } from './support/local-stack.ts';
 
 const stack = localStack();
@@ -73,7 +73,7 @@ describe('phone OTP sign-in on the local stack', () => {
     const account = accountSchema.parse(await myAccount(stack, session.access_token));
     expect(account.phone).toBe(toStoredPhone(TEST_NUMBER));
     expect(account.roles).toEqual(['passenger']);
-    expect(availableModes(account)).toEqual(['passenger']);
+    expect(isDriver(account)).toBe(false);
     expect(account.profile_complete).toBe(false);
   });
 

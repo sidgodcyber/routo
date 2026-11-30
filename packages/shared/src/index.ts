@@ -6,3 +6,5 @@ export * from './cancellation.ts';
 export * from './return-deal.ts';
 export * from './enums.ts';
 export * from './auth.ts';
+export * from './app-gate.ts';
+export type { Database, Json } from './database.types.ts';

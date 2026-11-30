@@ -27,3 +27,8 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Expo: generated native projects and type stubs
+apps/*/android/
+apps/*/ios/
+apps/*/expo-env.d.ts
