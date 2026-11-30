@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "pnpm -r typecheck && tsc -p supabase/tests/tsconfig.json && tsc -p scripts/tsconfig.json",
+    "typecheck": "pnpm -r typecheck && tsc -p supabase/tests/tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p e2e/tsconfig.json",
     "test": "pnpm test:shared && pnpm test:db && pnpm test:scripts",
     "test:shared": "pnpm --filter @routo/shared test",
     "test:db": "vitest run --config supabase/tests/vitest.config.ts",
@@ -17,7 +17,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > packages/shared/src/database.types.ts",
     "test:db:supabase": "node supabase/tests/support/run-against-supabase.mjs",
-    "test:scripts:supabase": "vitest run --config scripts/tests/vitest.supabase.config.ts",
+    "test:e2e": "vitest run --config e2e/vitest.config.ts",
     "staff:create": "node scripts/create-staff-user.mjs"
   },
   "devDependencies": {

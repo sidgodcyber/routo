@@ -276,7 +276,7 @@ max_frequency = "5s"
 # Use pre-defined map of phone number to OTP for testing.
 # Keys are the phone number with country code and without the + prefix.
 # Routo, local development only: these numbers always accept 123456 and no SMS is sent.
-# Any other number will fail to receive a code, because no SMS provider is configured locally.
+# Any other number is refused by the Send SMS hook below.
 [auth.sms.test_otp]
 919999900001 = "123456"
 919999900002 = "123456"
@@ -291,6 +291,17 @@ max_frequency = "5s"
 # Force log out if the user has been inactive longer than the specified duration.
 # inactivity_timeout = "8h"
 
+# Routo: the SMS provider. Supabase Auth sends every OTP through this hook, and
+# only turns phone sign-in on when the hook (or a built-in provider) is enabled.
+# Locally it points at a database function that sends nothing: the test numbers
+# above work, and any other number gets a clear error. No credentials needed.
+# For real SMS (MSG91), point uri at the send-sms Edge Function and set
+#   secrets = "env(SUPABASE_AUTH_HOOK_SEND_SMS_SECRETS)"
+# with the MSG91 keys in that function's own secrets. Never commit them here.
+[auth.hook.send_sms]
+enabled = true
+uri = "pg-functions://postgres/public/send_sms_without_provider"
+
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]
 # enabled = true
@@ -302,12 +313,15 @@ max_frequency = "5s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+# Routo: Twilio is NOT used. The Supabase CLI turns phone sign-in off unless one of
+# these built-in providers is enabled, and does not count the Send SMS hook, so
+# this one is enabled with placeholders that are not credentials. While the hook
+# is enabled, Supabase Auth sends every OTP through the hook and never calls Twilio.
 [auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+enabled = true
+account_sid = "unused-otps-go-through-the-send-sms-hook"
+message_service_sid = "unused-otps-go-through-the-send-sms-hook"
+auth_token = "unused-otps-go-through-the-send-sms-hook"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

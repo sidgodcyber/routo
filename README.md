@@ -10,7 +10,7 @@ The brief is in [docs/BRIEF.md](docs/BRIEF.md), and every choice it left open is
 | Phase | Scope | State |
 | --- | --- | --- |
 | 1 | Schema, row level security, seed data | Done |
-| 2 | Auth (phone OTP) and roles | Next |
+| 2 | Auth (phone OTP) and roles | Backend done; sign-in screens come with the apps |
 | 3 | Driver KYC and trip creation | |
 | 4 | Search, seat map, seat holds | |
 | 5 | Payments, cancellations, refunds | |
@@ -59,9 +59,16 @@ pnpm typecheck
 With the local Supabase stack running (see below), two more suites run against the real thing:
 
 ```bash
-pnpm test:db:supabase       # the database tests on Supabase; run `pnpm db:reset` afterwards
-pnpm test:scripts:supabase  # pnpm staff:create end to end: the new admin signs in, re-runs change nothing
+pnpm test:db:supabase   # the database tests on Supabase; run `pnpm db:reset` afterwards
+pnpm test:e2e           # sign-in end to end over HTTP, like the apps (folder e2e/)
 ```
+
+`pnpm test:e2e` covers:
+
+- [phone-otp.test.ts](e2e/phone-otp.test.ts): a test number signs in with 123456 and becomes a passenger, a wrong code is refused, signing in again makes no second account, and other numbers are refused.
+- [staff-user.test.ts](e2e/staff-user.test.ts): `pnpm staff:create` makes an admin who signs in with email and password, re-runs change nothing, and public email sign-up stays closed.
+
+It cleans up the users it creates, so it can be run repeatedly.
 
 `pnpm test:db` needs no Docker and no running Supabase. It downloads nothing at run time. Each run:
 
@@ -89,6 +96,18 @@ pnpm db:reset       # applies supabase/migrations and supabase/seed.sql
 `pnpm db:start` prints the local URLs and keys. Copy the anon and service role keys into `.env`. Studio (the database UI) runs at http://127.0.0.1:54323.
 
 `pnpm db:types` writes the generated database types to `packages/shared/src/database.types.ts`.
+
+### Phone sign-in locally
+
+No SMS is sent locally and no SMS account is needed. Sign in with a test number and the code `123456`:
+
+| Number | Code |
+| --- | --- |
+| +91 99999 00001 to +91 99999 00005 | 123456 |
+
+Any other number is refused with "No SMS provider is set up here". `e2e/phone-otp.test.ts` uses +91 99999 00005, so use the others for trying the apps. After editing `supabase/config.toml`, run `pnpm db:stop` and `pnpm db:start` so the auth service picks it up.
+
+Real SMS (MSG91) goes through Supabase's Send SMS hook; see D38 in [DECISIONS.md](DECISIONS.md).
 
 ## Create a staff user (admin)
 

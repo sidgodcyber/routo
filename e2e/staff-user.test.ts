@@ -3,38 +3,20 @@
  * account it makes can sign in the way the admin dashboard will, and running
  * it again changes nothing.
  *
- * Needs `pnpm db:start`. Run with `pnpm test:scripts:supabase`.
+ * Needs `pnpm db:start`. Run with `pnpm test:e2e`.
  */
-import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { parseEnv } from 'node:util';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accountSchema, isAdmin, staffSignInSchema } from '../../packages/shared/src/auth.ts';
-import { run } from '../lib/staff-user.mjs';
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-/** URL and keys of the running local stack, read from the Supabase CLI. */
-function localStack() {
-  const result = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'env'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-  });
-  const env = parseEnv(result.stdout ?? '');
-  if (result.status !== 0 || !env.API_URL || !env.SERVICE_ROLE_KEY || !env.ANON_KEY) {
-    throw new Error('The local Supabase stack is not running. Start it with `pnpm db:start`.');
-  }
-  return { url: env.API_URL, serviceRoleKey: env.SERVICE_ROLE_KEY, anonKey: env.ANON_KEY };
-}
+import { accountSchema, isAdmin, staffSignInSchema } from '../packages/shared/src/auth.ts';
+import { run } from '../scripts/lib/staff-user.mjs';
+import { authUsers, deleteAuthUser, localStack } from './support/local-stack.ts';
 
 const stack = localStack();
 const email = `staff-${crypto.randomUUID()}@routo.test`;
 const password = `test-password-${crypto.randomUUID()}`;
-const service = { apikey: stack.serviceRoleKey, authorization: `Bearer ${stack.serviceRoleKey}` };
+const service = stack.service;
 
 let dir: string;
 let envPath: string;
@@ -47,9 +29,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (userId) {
-    await fetch(`${stack.url}/auth/v1/admin/users/${userId}`, { method: 'DELETE', headers: service });
-  }
+  if (userId) await deleteAuthUser(stack, userId);
   await rm(dir, { recursive: true, force: true });
 });
 
@@ -83,9 +63,7 @@ async function rest<T>(path: string): Promise<T> {
 }
 
 async function authUsersWithEmail(): Promise<number> {
-  const response = await fetch(`${stack.url}/auth/v1/admin/users?per_page=1000`, { headers: service });
-  const { users } = (await response.json()) as { users: { email?: string }[] };
-  return users.filter((u) => u.email === email).length;
+  return (await authUsers(stack)).filter((u) => u.email === email).length;
 }
 
 /** Signs in exactly as the admin dashboard will: email and password, then my_account(). */
@@ -142,9 +120,7 @@ describe('pnpm staff:create on the local stack', () => {
       body: JSON.stringify({ email: outsider, password: `pw-${crypto.randomUUID()}` }),
     });
     expect(signup.ok).toBe(false);
-    const response = await fetch(`${stack.url}/auth/v1/admin/users?per_page=1000`, { headers: service });
-    const { users } = (await response.json()) as { users: { email?: string }[] };
-    expect(users.some((u) => u.email === outsider)).toBe(false);
+    expect((await authUsers(stack)).some((u) => u.email === outsider)).toBe(false);
   });
 
   it('refuses a wrong password', async () => {

@@ -1,7 +1,7 @@
 /**
  * The guards in scripts/create-staff-user.mjs. No Supabase needed: every HTTP
  * call goes to a stub. The end-to-end run against the real auth service is in
- * create-staff-user.supabase.test.ts.
+ * e2e/staff-user.test.ts.
  */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

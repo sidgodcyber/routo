@@ -1,7 +1,7 @@
 /**
  * Phase 2: who can have an account, and what the apps learn about it.
  * Staff sign-in with a password is tested against the real auth service in
- * scripts/tests/create-staff-user.supabase.test.ts.
+ * e2e/staff-user.test.ts, and phone OTP sign-in in e2e/phone-otp.test.ts.
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { ERR, as, closeDb, db, pgError, sql, user } from './support/db.ts';
