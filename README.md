@@ -3,27 +3,42 @@
 Seat booking for outstation shared taxis in India. *Ride Together. Split the Fare.*
 Launch corridor: Haldwani ↔ Delhi.
 
-The brief is in [docs/BRIEF.md](docs/BRIEF.md), and every choice it left open is in [DECISIONS.md](DECISIONS.md).
+Two Android apps and a web dashboard:
+
+- **Routo** (`apps/passenger`): search, seat map, booking, payment, tracking, my rides, profile.
+- **Routo Partner** (`apps/driver`): KYC, vehicles, trips, manifest, start and end with selfie, live location, earnings.
+- The admin dashboard (`apps/admin`) for Routo staff.
+
+One phone number is one account in both apps. The brief is in [docs/BRIEF.md](docs/BRIEF.md), the current plan in [docs/PLAN.md](docs/PLAN.md), and every choice the brief left open is in [DECISIONS.md](DECISIONS.md).
 
 ## Status
 
 | Phase | Scope | State |
 | --- | --- | --- |
 | 1 | Schema, row level security, seed data | Done |
-| 2 | Auth (phone OTP) and roles | Backend done; sign-in screens come with the apps |
-| 3 | Driver KYC and trip creation | |
-| 4 | Search, seat map, seat holds | |
+| 2 | Auth (phone OTP) and roles, backend | Done |
+| 2b | App shells: both apps, shared UI, sign-in and profile | Approved, in progress |
+| 3 | Driver KYC and trip creation (Routo Partner, admin approval) | |
+| 4 | Search, seat map, seat holds (Routo) | |
 | 5 | Payments, cancellations, refunds | |
 | 6 | Manifest, live tracking, SOS | |
 | 7 | Admin dashboard | |
-| 8 | Payouts and polish | |
+| 8 | Payouts and polish, store listings | |
+
+Which app each phase touches is in [docs/PLAN.md](docs/PLAN.md#phases).
 
 ## Repository
 
 ```
-apps/mobile        Expo + Expo Router app, passenger and driver modes (phase 2 on)
+apps/passenger     Routo: Expo + Expo Router passenger app (phase 2b on)
+apps/driver        Routo Partner: Expo + Expo Router driver app (phase 2b on)
 apps/admin         Next.js operations dashboard (phase 3 on)
-packages/shared    Types, zod schemas, fare / cancellation / commission maths, with tests
+packages/shared    Platform-free TypeScript: types, zod schemas, fare / cancellation /
+                   commission maths, client interfaces. Also used by admin and Edge Functions
+packages/ui        React Native UI only: theme, components and screens both apps share
+packages/mobile    React Native clients both apps share: Supabase (phase 2b), maps (phase 4),
+                   payments (phase 5)
+e2e/               End-to-end tests against the local Supabase stack
 supabase/
   migrations/      The schema, in order: foundation, geography, drivers and vehicles,
                    trips, bookings and payments, payouts, safety, row level security
@@ -31,6 +46,7 @@ supabase/
   tests/           Database tests: business rules, access rules, seat races
 scripts/           Operator commands: create-staff-user.mjs (pnpm staff:create), with tests
 docs/BRIEF.md      The brief and the answers to the plan's questions
+docs/PLAN.md       The current plan: the two apps, shared packages, phases
 ```
 
 ## Prerequisites
@@ -127,6 +143,8 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 
 ## Before launch
 
+- **Confirm the client's domain, then the package IDs, before the first Play Store upload.** Both apps use the working IDs `in.routo.app` (Routo) and `in.routo.partner` (Routo Partner), which assume the client owns `routo.in`. A package ID can never change once uploaded. They are set in each app's `app.config.ts`.
+- Point the Send SMS hook at the real SMS provider (MSG91) on the hosted project. The Twilio placeholders in `supabase/config.toml` are for the local stack only and must never be used on the hosted project (D38).
 - Check every hub pin on a map. The seed coordinates are approximate.
 - Set each route's reference fare in the admin dashboard. Until it is set, no trip on that route can be a return deal.
 - Confirm the GST rate with a CA (`platform_settings.gst_rate_bps`, default 5%).

@@ -313,7 +313,8 @@ uri = "pg-functions://postgres/public/send_sms_without_provider"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-# Routo: Twilio is NOT used. The Supabase CLI turns phone sign-in off unless one of
+# Routo, LOCAL STACK ONLY: never use this for the hosted project (see D38).
+# Twilio is NOT used. The Supabase CLI turns phone sign-in off unless one of
 # these built-in providers is enabled, and does not count the Send SMS hook, so
 # this one is enabled with placeholders that are not credentials. While the hook
 # is enabled, Supabase Auth sends every OTP through the hook and never calls Twilio.

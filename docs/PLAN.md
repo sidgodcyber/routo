@@ -1,0 +1,64 @@
+# Routo plan
+
+The brief ([BRIEF.md](BRIEF.md)) asked for one mobile app with a passenger mode and a driver mode. On 30 Nov 2026 that changed to **two Expo apps**, so each can be published on the Play Store with its own name, icon and permissions. This file is the current plan; choices behind it are in [DECISIONS.md](../DECISIONS.md) (D39 to D46).
+
+## The apps
+
+| | Passenger app | Driver app | Admin dashboard |
+| --- | --- | --- | --- |
+| Folder | `apps/passenger` | `apps/driver` | `apps/admin` |
+| Name on the phone and in the store | **Routo** | **Routo Partner** | (web) |
+| Android package / iOS bundle ID | `in.routo.app` (working ID) | `in.routo.partner` (working ID) | |
+| Deep link scheme | `routo://` | `routopartner://` | |
+| Who uses it | Anyone travelling | Drivers and operators | Routo staff |
+| Sign-in | Phone OTP | Phone OTP | Email and password (`pnpm staff:create`) |
+| Location | Foreground only, when the person asks for it (SOS, nearest hub). **Never background.** | Foreground and background, only while a trip is in progress | None |
+| Tabs | Home, My Rides, Messages (placeholder), Profile | Trips, Earnings, Profile | |
+
+Screens, from the brief:
+
+- **Routo:** search (from hub, to hub, date, passengers), rides list with filters, seat map, booking summary and payment, booking confirmed, live tracking, my rides, profile, SOS.
+- **Routo Partner:** KYC onboarding, vehicles, create trip (route, hubs, time, vehicle, prices), my trips, passenger manifest, start and end trip with selfie, live location sharing, earnings.
+
+### One account, both apps
+
+Both apps sign in to the same Supabase project with the same phone number, so a person has one account and one profile whichever app they use. Everyone is a passenger. Starting KYC in Routo Partner adds the driver role (D18); until then, Routo Partner shows only onboarding. Each app keeps its own session, so someone using both signs in once in each.
+
+## Shared code
+
+Nothing used by both apps is written twice.
+
+| Package | What goes in it | Who uses it |
+| --- | --- | --- |
+| `packages/shared` | Platform-free TypeScript only: database types, zod schemas, fare, cancellation and commission maths, phone and account helpers, and which screen a signed-in person should see. | Both apps, the admin dashboard, Edge Functions, tests |
+| `packages/ui` | UI only: theme (colours, type, spacing from the mockups), components (buttons, cards, fields, OTP input; later the seat map and hub picker), and the screens both apps show, such as sign-in and profile. Screens take their data and actions as props and call no server. | Both apps |
+| `packages/mobile` | The React Native clients: Supabase with the session in the phone's secure storage and the signed-in account (Phase 2b), the MapLibre map (Phase 4), Razorpay checkout (Phase 5). | Both apps |
+
+`packages/shared` must stay free of React Native, because the admin dashboard (Next.js) and Edge Functions (Deno) import it too. A test will fail if it ever imports `react-native` or an `expo-*` package.
+
+Each app is then mostly its own screens and navigation, wiring `ui` to `mobile`, plus its `app.config.ts`.
+
+## Phases
+
+Phases 1 and 2 are done (schema, RLS, seed; auth and roles on the backend). Phase 2 planned the sign-in screens for the single app; they move into the new Phase 2b.
+
+| Phase | Scope | Routo | Routo Partner | Admin |
+| --- | --- | --- | --- | --- |
+| 1 | Schema, row level security, seed data | | | |
+| 2 | Auth (phone OTP) and roles, backend | | | |
+| **2b** | **App shells.** Both apps created, with names, IDs, placeholder icons and splash screens; `packages/ui` with the theme and shared components; `packages/mobile` with the Supabase client; phone sign-in and profile in both; tab layouts with empty screens. Config tests: Routo declares no background location permission, Routo Partner does, and the IDs differ. | ✓ | ✓ | |
+| 3 | Driver KYC and trip creation | | ✓ | ✓ (approve KYC) |
+| 4 | Search, seat map, seat holds | ✓ | | |
+| 5 | Payments, cancellations, refunds | ✓ | ✓ (cancel a trip) | |
+| 6 | Manifest, live tracking, SOS | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | |
+| 7 | Admin dashboard | | | ✓ |
+| 8 | Payouts and polish, store listings for both apps | ✓ | ✓ (earnings) | ✓ |
+
+Phase 2b is new. It is proposed as its own stop so the two shells, the shared UI and sign-in can be tested on a phone before Phase 3 adds features to Routo Partner.
+
+## Before publishing on the Play Store
+
+- Two listings under one Play Console developer account, each with its own privacy policy and Data safety form.
+- Routo Partner needs Google Play's background location declaration, with a short video showing why tracking runs during a trip. Routo needs none.
+- Real SMS: the MSG91 Edge Function behind the Send SMS hook (D38).
+- The final icons, and the package IDs once the client's domain is confirmed (permanent after the first upload).

@@ -90,10 +90,30 @@ Entries marked **Confirm** are ones I'd like you to look at before the phase tha
 
 **D35. Tests run on a throwaway Postgres 17, without Docker.** `pnpm test` starts its own Postgres through `embedded-postgres`, with a small stand-in for the parts of Supabase's `auth` schema the migrations use ([auth-shim.sql](supabase/tests/support/auth-shim.sql)). It also reproduces Supabase's default grants, to prove the migrations remove them. The real Supabase stack still has to apply the same migrations (`pnpm db:reset`) once Docker is installed.
 
+## Apps
+
+*Decided 30 Nov 2026: two apps instead of one with two modes, with the changes below approved the same day. The plan is in [docs/PLAN.md](docs/PLAN.md).*
+
+**D39. Two Expo apps: Routo for passengers, Routo Partner for drivers.** `apps/passenger` and `apps/driver` replace the planned `apps/mobile`. Each is published separately on the Play Store with its own name, icon, package ID and permissions, so the passenger app never carries the driver app's background location permission.
+
+**D40. Package IDs are `in.routo.app` and `in.routo.partner`, as working IDs.** The same IDs are used for Android and iOS. They assume the client owns `routo.in`. The client's domain is confirmed before the first Play Store upload, because a package ID can never change after it; this is on the pre-release checklist in the README. The deep link schemes are `routo://` (already in the auth redirect list) and `routopartner://`, which Phase 2b adds.
+
+**D41. One account works in both apps.** Both apps use the same Supabase project and phone sign-in, so a phone number is one account and one profile. Everyone is a passenger; starting KYC in Routo Partner adds the driver role (D18), and until then Routo Partner shows only onboarding. The apps keep separate sessions, so a person signs in once in each. The shared `availableModes()` helper, written for the single app's mode switch, will be replaced in Phase 2b by what each app needs.
+
+**D42. Only Routo Partner uses background location.** Routo asks for location only in the foreground, at the moment it is needed (SOS, nearest hub), and its config explicitly blocks the background location permissions so no library can add them. Routo Partner asks for background location when the driver starts a trip and stops tracking when the trip ends, with the visible notification Android requires. A test reads both app configs and fails if Routo ever declares background location.
+
+**D43. Three shared packages: `shared` (platform-free), `ui` (UI only) and `mobile` (clients).** The admin dashboard (Next.js) and Edge Functions (Deno) import `packages/shared`, so React Native or Expo there would break them; a test enforces this. `packages/ui` holds only UI: the theme, components and the screens both apps show, which take their data and actions as props. `packages/mobile` holds the React Native clients both apps use: Supabase with the session kept in the phone's secure storage (Phase 2b), the map (Phase 4) and Razorpay checkout (Phase 5). Each app wires `ui` to `mobile` in its own screens.
+
+**D44. Placeholder icons until the artwork arrives.** Phase 2b generates simple icons and splash screens: Routo on deep green (#0B4D3F), Routo Partner with the same mark on a dark background with a teal accent, so the two are easy to tell apart on a phone. They are replaced when you supply the real icons.
+
+**D45. Routo Partner's tabs are Trips, Earnings and Profile.** The brief's tab bar (Home, My Rides, Messages, Profile) is the passenger app's, with Messages as a placeholder. Routo Partner has no Messages tab for now. Trips holds creating trips, the manifest and start/end.
+
+**D46. A new Phase 2b builds the two app shells before Phase 3.** Both apps, `packages/ui`, sign-in and profile, and the config tests, as their own stop, so they can be tried on a phone before Phase 3 adds KYC and trips to Routo Partner. The phase numbers after it are unchanged.
+
 ## Tooling
 
 **D36. Package versions are the latest stable at install time.** That is TypeScript 7.0, Vitest 5.1, Zod 4, the Supabase CLI 3.2 and Postgres 17, matching the local Supabase stack. Exact versions are in `pnpm-lock.yaml`.
 
 **D37. `packages/shared` is consumed as TypeScript source, with no build step.** The Expo and Next.js apps will compile it directly.
 
-**D38. The SMS provider sits behind Supabase's Send SMS hook.** Supabase Auth sends every OTP through the hook set in `[auth.hook.send_sms]` (in `supabase/config.toml` locally, under Auth Hooks in the dashboard for a hosted project). Locally the hook is the database function `public.send_sms_without_provider`, which sends nothing: the test numbers +91 99999 00001 to 00005 accept the fixed code 123456 without reaching the hook, and any other number gets a clear error. MSG91 is not one of Supabase's built-in providers, so it will be an Edge Function the hook points at, with its keys in that function's secrets. Nothing in the repo is a real credential. The Supabase CLI only turns phone sign-in on when a built-in provider is enabled, and does not count the hook, so the Twilio section is enabled with placeholder values; while the hook is enabled, Supabase Auth never calls Twilio.
+**D38. The SMS provider sits behind Supabase's Send SMS hook.** Supabase Auth sends every OTP through the hook set in `[auth.hook.send_sms]` (in `supabase/config.toml` locally, under Auth Hooks in the dashboard for a hosted project). Locally the hook is the database function `public.send_sms_without_provider`, which sends nothing: the test numbers +91 99999 00001 to 00005 accept the fixed code 123456 without reaching the hook, and any other number gets a clear error. MSG91 is not one of Supabase's built-in providers, so it will be an Edge Function the hook points at, with its keys in that function's secrets. Nothing in the repo is a real credential. The Supabase CLI only turns phone sign-in on when a built-in provider is enabled, and does not count the hook, so the Twilio section is enabled with placeholder values; while the hook is enabled, Supabase Auth never calls Twilio. **The placeholder Twilio config is for the local stack only and must never be used for the hosted project.** The hosted project gets its SMS settings in the dashboard: the Send SMS hook pointing at the MSG91 Edge Function, and no Twilio.

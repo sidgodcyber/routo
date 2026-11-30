@@ -122,3 +122,24 @@ The defaults listed in the plan were accepted.
 
 - After bookings close, or for a no-show, the driver is paid for the seat (minus normal commission). The fee for an earlier cancellation stays with the platform.
 - Show the registration number to passengers with a confirmed booking, from confirmation onwards. Model, colour and seat layout stay public. The `design-taste-frontend` skill is used for the admin dashboard and the public tracking page; the mobile app follows the supplied mockups.
+
+## Changes after Phase 2 (30 Nov 2026)
+
+- Phone OTP must work on local Supabase with the test numbers and the fixed code 123456, with no real SMS provider and no real credentials in the repo. The SMS provider stays behind config so MSG91 can be plugged in later.
+- `apps/mobile` is split into two Expo apps:
+  - `apps/passenger`, named "Routo": search, seat map, booking, payment, tracking, my rides, profile. It must not request background location.
+  - `apps/driver`, named "Routo Partner": KYC, vehicles, create trip, manifest, start/end trip with selfie, live location sharing, earnings. It requests background location.
+- Shared components, the theme and the Supabase, maps and payments clients live in `packages/ui` and `packages/shared`, so nothing is duplicated.
+- Each app has its own app ID, icon and name, so both can be published on the Play Store.
+- One account can still use both apps: a user can be a passenger and a driver.
+
+The updated plan is in [PLAN.md](PLAN.md).
+
+Plan approved the same day, with these changes:
+
+1. `in.routo.app` and `in.routo.partner` are working IDs. The client's domain is confirmed before the first Play Store upload (pre-release checklist in the README).
+2. A separate `packages/mobile` holds the Supabase, maps and payments clients; `packages/ui` is UI only.
+3. Placeholder icons are fine.
+4. Routo Partner's tabs are Trips, Earnings and Profile, with no Messages tab for now.
+5. Phase 2b is approved.
+6. The placeholder Twilio config is local only and must never be used for the hosted project.
