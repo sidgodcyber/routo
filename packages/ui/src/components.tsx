@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   type TextInputProps,
@@ -123,6 +124,7 @@ export function TextField({
   autoComplete,
   textContentType,
   placeholder,
+  autoCapitalize,
   large = false,
 }: {
   label: string;
@@ -137,6 +139,7 @@ export function TextField({
   autoComplete?: TextInputProps['autoComplete'];
   textContentType?: TextInputProps['textContentType'];
   placeholder?: string;
+  autoCapitalize?: TextInputProps['autoCapitalize'];
   /** Larger, spaced digits, for one-time codes. */
   large?: boolean;
 }) {
@@ -159,6 +162,7 @@ export function TextField({
           {...(autoComplete !== undefined && { autoComplete })}
           {...(textContentType !== undefined && { textContentType })}
           {...(placeholder !== undefined && { placeholder })}
+          {...(autoCapitalize !== undefined && { autoCapitalize })}
           autoFocus={autoFocus}
           placeholderTextColor={colors.textMuted}
           style={[styles.input, large && styles.inputLarge]}
@@ -191,40 +195,225 @@ export function ChoiceChips<T extends string>({
   selected,
   onSelect,
   error,
+  horizontal = false,
 }: {
   label: string;
   options: readonly Choice<T>[];
   selected: T | undefined;
   onSelect: (value: T) => void;
   error?: string | undefined;
+  /** One scrolling line instead of wrapping, for long lists such as days. */
+  horizontal?: boolean;
 }) {
+  const chips = options.map((option) => {
+    const isSelected = option.value === selected;
+    return (
+      <Pressable
+        key={option.value}
+        onPress={() => onSelect(option.value)}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: isSelected }}
+        accessibilityLabel={option.label}
+        style={[styles.chip, isSelected && styles.chipSelected]}
+      >
+        <AppText variant="small" tone={isSelected ? 'accent' : 'default'}>
+          {option.label}
+        </AppText>
+      </Pressable>
+    );
+  });
   return (
     <View style={styles.field}>
       <AppText variant="label">{label}</AppText>
-      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
-        {options.map((option) => {
-          const isSelected = option.value === selected;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => onSelect(option.value)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={option.label}
-              style={[styles.chip, isSelected && styles.chipSelected]}
-            >
-              <AppText variant="small" tone={isSelected ? 'accent' : 'default'}>
-                {option.label}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
+      {horizontal ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsScroll}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={label}
+        >
+          {chips}
+        </ScrollView>
+      ) : (
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
+          {chips}
+        </View>
+      )}
       {error !== undefined && (
         <AppText variant="small" tone="danger">
           {error}
         </AppText>
       )}
+    </View>
+  );
+}
+
+/** Several options, any of which can be picked. */
+export function MultiChoiceChips<T extends string>({
+  label,
+  options,
+  selected,
+  onToggle,
+  error,
+  hint,
+}: {
+  label: string;
+  options: readonly Choice<T>[];
+  selected: readonly T[];
+  onToggle: (value: T) => void;
+  error?: string | undefined;
+  hint?: string;
+}) {
+  return (
+    <View style={styles.field}>
+      <AppText variant="label">{label}</AppText>
+      <View style={styles.chips} accessibilityLabel={label}>
+        {options.map((option) => {
+          const isSelected = selected.includes(option.value);
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => onToggle(option.value)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: isSelected }}
+              accessibilityLabel={option.label}
+              style={[styles.chip, isSelected && styles.chipSelected]}
+            >
+              <AppText variant="small" tone={isSelected ? 'accent' : 'default'}>
+                {isSelected ? `✓ ${option.label}` : option.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+      {error !== undefined ? (
+        <AppText variant="small" tone="danger">
+          {error}
+        </AppText>
+      ) : (
+        hint !== undefined && (
+          <AppText variant="small" tone="muted">
+            {hint}
+          </AppText>
+        )
+      )}
+    </View>
+  );
+}
+
+export function SwitchRow({
+  label,
+  hint,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  return (
+    <Pressable
+      onPress={() => onValueChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      style={styles.switchRow}
+    >
+      <View style={styles.fill}>
+        <AppText variant="label">{label}</AppText>
+        {hint !== undefined && (
+          <AppText variant="small" tone="muted">
+            {hint}
+          </AppText>
+        )}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ true: colors.accent, false: colors.border }}
+        thumbColor={colors.card}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+    </Pressable>
+  );
+}
+
+export type BadgeTone = 'neutral' | 'waiting' | 'good' | 'bad';
+
+const badgeColors: Record<BadgeTone, { background: string; text: string }> = {
+  neutral: { background: colors.background, text: colors.textMuted },
+  waiting: { background: colors.waitingSoft, text: colors.waiting },
+  good: { background: colors.accentSoft, text: colors.primary },
+  bad: { background: colors.dangerSoft, text: colors.danger },
+};
+
+/** A short status, such as "Approved" or "Waiting for review". */
+export function StatusBadge({ label, tone }: { label: string; tone: BadgeTone }) {
+  const c = badgeColors[tone];
+  return (
+    <View style={[styles.badge, { backgroundColor: c.background }]}>
+      <Text style={[type.caption, styles.badgeText, { color: c.text }]}>{label}</Text>
+    </View>
+  );
+}
+
+/** A line in a card: a title, an optional detail, and something on the right such as a badge. Tappable when given onPress. */
+export function ListRow({
+  title,
+  detail,
+  right,
+  onPress,
+  accessibilityHint,
+}: {
+  title: string;
+  detail?: string | undefined;
+  right?: ReactNode;
+  onPress?: () => void;
+  accessibilityHint?: string;
+}) {
+  const content = (
+    <>
+      <View style={styles.fill}>
+        <AppText variant="label">{title}</AppText>
+        {detail !== undefined && (
+          <AppText variant="small" tone="muted">
+            {detail}
+          </AppText>
+        )}
+      </View>
+      {right}
+      {onPress !== undefined && (
+        <AppText tone="muted" variant="heading">
+          ›
+        </AppText>
+      )}
+    </>
+  );
+  if (onPress === undefined) return <View style={styles.listRow}>{content}</View>;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      {...(accessibilityHint !== undefined && { accessibilityHint })}
+      style={({ pressed }) => [styles.listRow, pressed && styles.listRowPressed]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+/** A label and a value on one line, for small tables such as seat prices. */
+export function ValueRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View style={styles.valueRow}>
+      <AppText variant={strong ? 'label' : 'small'} tone={strong ? 'default' : 'muted'}>
+        {label}
+      </AppText>
+      <AppText variant={strong ? 'label' : 'small'}>{value}</AppText>
     </View>
   );
 }
@@ -292,6 +481,13 @@ const styles = StyleSheet.create({
   input: { flex: 1, paddingHorizontal: spacing.md, fontSize: type.body.fontSize, color: colors.text },
   inputLarge: { fontSize: 24, letterSpacing: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chipsScroll: { gap: spacing.sm, paddingRight: spacing.lg },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH },
+  badge: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2, alignSelf: 'flex-start' },
+  badgeText: { fontWeight: '600' },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH, paddingVertical: spacing.sm },
+  listRowPressed: { opacity: 0.6 },
+  valueRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   chip: {
     minHeight: 44,
     justifyContent: 'center',

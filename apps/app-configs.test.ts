@@ -18,7 +18,10 @@ interface Introspected {
   name: string;
   scheme: string;
   android: { package: string };
-  ios: { bundleIdentifier: string; infoPlist?: { UIBackgroundModes?: string[] } };
+  ios: {
+    bundleIdentifier: string;
+    infoPlist?: { UIBackgroundModes?: string[]; NSCameraUsageDescription?: string; NSMicrophoneUsageDescription?: string };
+  };
   _internal: {
     modResults: {
       android: { manifest: { manifest: { 'uses-permission'?: { $: Record<string, string> }[] } } };
@@ -48,6 +51,8 @@ function removed(config: Introspected): string[] {
   return entries.filter((p) => p.$['tools:node'] === 'remove').map((p) => p.$['android:name']!);
 }
 
+const CAMERA = 'android.permission.CAMERA';
+const RECORD_AUDIO = 'android.permission.RECORD_AUDIO';
 const BACKGROUND_LOCATION = 'android.permission.ACCESS_BACKGROUND_LOCATION';
 const LOCATION_SERVICE = 'android.permission.FOREGROUND_SERVICE_LOCATION';
 
@@ -73,6 +78,10 @@ describe('Routo (apps/passenger)', () => {
     expect(routo.ios.infoPlist?.UIBackgroundModes ?? []).not.toContain('location');
   });
 
+  it('does not ask for the camera (Phase 3 adds it to Routo Partner only)', () => {
+    expect(granted(routo)).not.toContain(CAMERA);
+  });
+
   it('strips background location even if a library adds it later', () => {
     expect(removed(routo)).toEqual(expect.arrayContaining([BACKGROUND_LOCATION, LOCATION_SERVICE]));
   });
@@ -96,6 +105,15 @@ describe('Routo Partner (apps/driver)', () => {
       ]),
     );
     expect(partner.ios.infoPlist?.UIBackgroundModes).toContain('location');
+  });
+
+  // expo-image-picker's own manifest adds the camera permission when Gradle merges it,
+  // after this introspection; what the config controls is checked here.
+  it('explains the camera, used for KYC photos, and never records audio', () => {
+    expect(granted(partner)).not.toContain(RECORD_AUDIO);
+    expect(removed(partner)).toContain(RECORD_AUDIO);
+    expect(partner.ios.infoPlist?.NSCameraUsageDescription).toMatch(/photograph your licence/);
+    expect(partner.ios.infoPlist?.NSMicrophoneUsageDescription).toBeUndefined();
   });
 });
 

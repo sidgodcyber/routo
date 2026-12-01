@@ -17,6 +17,10 @@ const APP_ID = 'in.routo.partner';
 const LOCATION_REASON =
   'Routo Partner shares your location with your passengers and Routo while a trip is in progress, including when the app is in the background.';
 
+const CAMERA_REASON =
+  'Routo Partner uses the camera to photograph your licence, vehicle papers and yourself for verification.';
+const PHOTOS_REASON = 'Routo Partner lets you choose photos of your documents for verification.';
+
 const config: ExpoConfig = {
   name: 'Routo Partner',
   slug: 'routo-partner',
@@ -36,6 +40,15 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    [
+      // KYC: photos of documents and of the driver. No microphone: nothing here records video.
+      'expo-image-picker',
+      {
+        cameraPermission: CAMERA_REASON,
+        photosPermission: PHOTOS_REASON,
+        microphonePermission: false,
+      },
+    ],
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#10201C' }],
     [
       'expo-location',

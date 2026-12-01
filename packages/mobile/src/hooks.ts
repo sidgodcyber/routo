@@ -7,8 +7,11 @@ import { useState } from 'react';
 import { friendlyError, requestOtp, saveProfile, verifyOtp } from './auth.ts';
 import { useSession } from './session.tsx';
 
-/** Runs one call at a time, keeping its busy flag and a readable error. */
-function useCall() {
+/**
+ * Runs one call at a time, keeping its busy flag and a readable error
+ * (friendlyError). `run` resolves to whether the call succeeded.
+ */
+export function useAction() {
   const { serverIsLocal } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +35,7 @@ function useCall() {
 
 export function usePhoneSignIn() {
   const { client } = useSession();
-  const { busy, error, setError, run } = useCall();
+  const { busy, error, setError, run } = useAction();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
 
@@ -61,7 +64,7 @@ export function usePhoneSignIn() {
 /** For completing a new profile, or editing it later. */
 export function useProfileEditor({ onSaved }: { onSaved?: () => void } = {}) {
   const { client, userId, account, refreshAccount } = useSession();
-  const { busy, error, run } = useCall();
+  const { busy, error, run } = useAction();
   const initial: ProfileFormInput = profileFormInputFrom(account);
 
   return {
@@ -80,6 +83,6 @@ export function useProfileEditor({ onSaved }: { onSaved?: () => void } = {}) {
 
 export function useSignOut() {
   const { signOut } = useSession();
-  const { busy, error, run } = useCall();
+  const { busy, error, run } = useAction();
   return { busy, error, onSignOut: () => void run(signOut) };
 }

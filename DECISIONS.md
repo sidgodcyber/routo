@@ -110,6 +110,30 @@ Entries marked **Confirm** are ones I'd like you to look at before the phase tha
 
 **D46. A new Phase 2b builds the two app shells before Phase 3.** Both apps, `packages/ui`, sign-in and profile, and the config tests, as their own stop, so they can be tried on a phone before Phase 3 adds KYC and trips to Routo Partner. The phase numbers after it are unchanged.
 
+## Driver KYC and trips (Phase 3)
+
+**D52. KYC files are in a private Storage bucket, one folder per driver.** The bucket `kyc-documents` takes JPEG, PNG, WebP and PDF up to 10 MB. A driver may upload only into the folder named after their own user ID, and only after starting KYC; they read their own files, admins read everyone's, and nobody else reads any. A file is never overwritten: a new photo is a new file. A driver may delete an upload only if no document row points at it, which lets the app remove a file whose document failed to save. A document row must point at a file in its own driver's folder, and two rows cannot share a file. These are database rules ([20261201000100_kyc_files_and_review.sql](supabase/migrations/20261201000100_kyc_files_and_review.sql)), tested in [kyc.test.ts](supabase/tests/kyc.test.ts).
+
+**D53. Sending KYC for review needs the licence, police verification and photo uploaded.** Each must have an upload that is waiting for review or approved and has not expired; a rejected one does not count. The licence, the permit and the insurance must carry their expiry date, and an expired document is refused at upload, because the trip check compares these dates with the travel date (D19).
+
+**D54. Every change of review status is written to `audit_log` by the database.** Drivers, vehicles and documents each log their status changes, with the person who made them (`kyc.driver.approved`, `kyc.document.rejected` and so on, with the note). Because the database writes the entry, no screen or script can make a decision without leaving a trace. The dashboard shows this history on each driver and vehicle.
+
+**D55. A trip is created in one call, `create_trip()`, which runs as the driver.** It writes the trip, the chosen stops and the seat prices, and publishes it unless asked to save a draft, in one transaction: a failure leaves nothing behind. It is `SECURITY INVOKER`, so every row level security policy and guard trigger still applies and it gives the driver no new power. Stop times follow the route's typical offsets, counted from the first pickup the driver chose. `publish_trip()` publishes a draft later. Both say why they refuse in words a driver can act on: not verified, vehicle not approved, a document that lapses before the travel date, bookings already closed, no reference fare for a return deal.
+
+**D56. Messages raised with SQLSTATE `RT001` are written for people.** This extends D50. The apps show them as they are; every other database error still becomes a plain sentence chosen by the app. The document labels in these messages are kept in step with the apps' by a test.
+
+**D57. The app sets seat prices by row; the database prices each seat.** A driver enters the seat price (for the middle row), an amount the front seat costs more and an amount the third row costs less, the two examples rule 6 gives. `create_trip()` takes an adjustment per seat, so per-seat prices can be added to the app later without a database change. Before publishing, the app shows each seat's price and what the driver earns from it after GST and commission (D2, D3), using the live settings.
+
+**D58. Tempo travellers can be registered but not listed yet.** Rule 2 makes them whole-vehicle only, and the MVP has no whole-vehicle booking (answer 6 of 17 Nov), so `create_trip()` refuses them with a reason and the app offers only vehicles with up to six seats.
+
+**D59. Dates and times are entered and shown in Indian time.** A departure typed as 06:30 means 06:30 in India whatever the phone or server is set to; expiry dates are compared with today's date in India. The helpers are in [india-time.ts](packages/shared/src/india-time.ts).
+
+**D60. A driver can add vehicles while their own KYC is in review.** It saves a round trip: both reviews can happen together. A vehicle that was sent back returns to review by itself when the driver uploads a new paper for it, because vehicles have no "send for review" step of their own.
+
+**D61. The admin dashboard runs as the signed-in admin, never with the service role key.** It reads only `SUPABASE_URL` and `SUPABASE_ANON_KEY`; staff sign in with email and password (D21), and every page and action checks with Supabase that the person is an admin. Row level security decides what each query may do, exactly as for the apps. Pages are never cached or indexed and send no referrer, and links to KYC files work for five minutes. Phase 3 builds only sign-in and the KYC review; the rest of the dashboard is Phase 7. Its look is the `framed-sheet` app style of the `design-taste-frontend` skill (seed 1408558097), on Routo's colours, as agreed on 27 Nov.
+
+**D62. Accounts that have acted can never be deleted.** **Confirm.** `audit_log` is append-only (Phase 1) and refers to the person who acted, so once a driver has sent KYC for review, or an admin has made a decision, their account cannot be removed. That is right for an audit trail, but India's data protection law (DPDP Act, 2023) lets people ask for their data to be erased. Before launch, decide how a deletion request is handled: for example, removing the person's profile details and files while keeping an anonymised account behind the audit entries. The end-to-end tests reuse their accounts for this reason.
+
 ## Tooling
 
 **D36. Package versions are the latest stable at install time.** That is TypeScript 7.0, Vitest 5.1, Zod 4, the Supabase CLI 3.2 and Postgres 17, matching the local Supabase stack. Exact versions are in `pnpm-lock.yaml`.

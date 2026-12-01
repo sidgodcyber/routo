@@ -16,6 +16,9 @@ export const colors = {
   border: '#DCE3E0',
   danger: '#B42318',
   dangerSoft: '#FDECEA',
+  /** Waiting for someone else, such as a review. */
+  waiting: '#8A5A00',
+  waitingSoft: '#FFF4DB',
   /** Routo Partner's darker surface, so the two apps are told apart at a glance. */
   partnerSurface: '#10201C',
 } as const;

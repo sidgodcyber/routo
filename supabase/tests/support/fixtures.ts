@@ -2,7 +2,7 @@
  * Builders for test data. They run as the database owner (like server code),
  * so they set things up directly; the tests then act as app clients.
  */
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { sql } from './db.ts';
 
@@ -52,6 +52,11 @@ export async function createDraftDriver(name = 'Test Driver'): Promise<string> {
   return id;
 }
 
+/** A file in the driver's own folder of the kyc-documents bucket, as the app names uploads. */
+export function kycPath(driverId: string, ext = 'jpg'): string {
+  return `${driverId}/${randomUUID()}.${ext}`;
+}
+
 export async function addApprovedDoc(
   driverId: string,
   docType: string,
@@ -61,7 +66,7 @@ export async function addApprovedDoc(
   await sql(
     `insert into public.driver_documents (driver_id, vehicle_id, doc_type, storage_path, status, expires_on)
      values ($1, $2, $3, $4, 'approved', $5)`,
-    [driverId, vehicleId, docType, `kyc/${driverId}/${docType}.jpg`, expiresOn],
+    [driverId, vehicleId, docType, kycPath(driverId), expiresOn],
   );
 }
 

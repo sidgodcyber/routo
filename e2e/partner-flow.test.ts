@@ -1,0 +1,373 @@
+/**
+ * Phase 3 from end to end, on the local stack: a driver signs in to Routo
+ * Partner, starts KYC, uploads documents to Storage and sends them for
+ * review; an admin reviews them in the dashboard's code; the driver adds a
+ * vehicle, which the admin approves; the driver creates and publishes trips,
+ * which passengers can then see.
+ *
+ * Both sides run the code the apps run: packages/mobile for Routo Partner and
+ * apps/admin/lib for the dashboard, each signed in as itself under row level
+ * security. Only setup and cleanup use the service role.
+ *
+ * Needs `pnpm db:start`. Run with `pnpm test:e2e`.
+ */
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { type SupabaseClient, createClient } from '@supabase/supabase-js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  type AdminClient,
+  decideDriver,
+  decideVehicle,
+  fetchDriverReview,
+  fetchReviewQueue,
+  fetchVehicleReview,
+  reviewDocument,
+  reviewErrorMessage,
+  signedFileUrls,
+} from '../apps/admin/lib/kyc-review.ts';
+import { type RoutoClient, fetchAccount, friendlyError, requestOtp, saveProfile, verifyOtp } from '../packages/mobile/src/auth.ts';
+import {
+  addVehicle,
+  createTrip,
+  deleteDraftTrip,
+  fetchMyTrips,
+  fetchPartnerData,
+  fetchTrip,
+  fetchTripFormData,
+  publishTrip,
+  startKyc,
+  submitKyc,
+  uploadKycDocument,
+} from '../packages/mobile/src/partner.ts';
+import { partnerStep } from '../packages/shared/src/app-gate.ts';
+import { toStoredPhone } from '../packages/shared/src/auth.ts';
+import type { Database } from '../packages/shared/src/database.types.ts';
+import { addDays, indiaToday } from '../packages/shared/src/india-time.ts';
+import { KYC_BUCKET, kycChecklist, newKycFileId, partnerStage, readyToSubmit } from '../packages/shared/src/kyc.ts';
+import { parseTripForm } from '../packages/shared/src/trip-form.ts';
+import { run as runStaffScript } from '../scripts/lib/staff-user.mjs';
+import { authUsers, localStack } from './support/local-stack.ts';
+
+const stack = localStack();
+// phone-otp uses 00005 and mobile-auth 00004; this file uses 00006.
+const DRIVER_NUMBER = '9999900006';
+const ADMIN_EMAIL = 'partner-flow-admin@routo.test';
+const NEXT_YEAR = `${Number(indiaToday().slice(0, 4)) + 2}-06-30`;
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } } as const;
+const service: SupabaseClient<Database> = createClient<Database>(stack.url, stack.serviceRoleKey, noSession);
+const driver: RoutoClient = createClient<Database>(stack.url, stack.anonKey, noSession);
+const admin: AdminClient = createClient<Database>(stack.url, stack.anonKey, noSession);
+const visitor = createClient<Database>(stack.url, stack.anonKey, noSession);
+
+/** A few bytes are enough: Storage checks the declared type and the size, not the picture. */
+const PHOTO = new TextEncoder().encode('\xff\xd8\xff\xe0 not really a JPEG, but labelled as one');
+
+let driverId: string;
+/** The audit log keeps earlier runs' entries; this run looks only at its own. */
+const startedAt = new Date().toISOString();
+
+/**
+ * Accounts that have acted appear in audit_log, which is append-only and keeps
+ * them, so this test reuses its two accounts and clears what the last run
+ * left: the driver's trips, vehicles, documents, files and driver role.
+ */
+async function resetDriver(userId: string) {
+  const must = async (p: PromiseLike<{ error: unknown }>) => {
+    const { error } = await p;
+    if (error) throw error;
+  };
+  await must(service.from('trips').delete().eq('driver_id', userId));
+  await must(service.from('vehicles').delete().eq('driver_id', userId));
+  await must(service.from('drivers').delete().eq('user_id', userId));
+  await must(service.from('user_roles').delete().eq('user_id', userId).eq('role', 'driver'));
+  const { data: files } = await service.storage.from(KYC_BUCKET).list(userId);
+  if (files && files.length > 0) await service.storage.from(KYC_BUCKET).remove(files.map((f) => `${userId}/${f.name}`));
+}
+
+async function signInAdmin() {
+  const password = `e2e-${crypto.randomUUID()}`;
+  const existing = (await authUsers(stack)).find((u) => u.email === ADMIN_EMAIL);
+  if (existing) {
+    const { error } = await service.auth.admin.updateUserById(existing.id, { password });
+    if (error) throw error;
+  } else {
+    const dir = await mkdtemp(join(tmpdir(), 'routo-e2e-'));
+    try {
+      const envPath = join(dir, '.env');
+      await writeFile(envPath, `SUPABASE_URL=${stack.url}\nSUPABASE_SERVICE_ROLE_KEY=${stack.serviceRoleKey}\n`);
+      await runStaffScript(['--email', ADMIN_EMAIL, '--role', 'admin'], envPath, {
+        prompt: { visible: async () => 'no', hidden: async () => password },
+        fetch: globalThis.fetch,
+        log: () => {},
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+  const { error } = await admin.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
+  if (error) throw error;
+}
+
+async function upload(docType: 'driving_licence' | 'police_verification' | 'photo' | 'vehicle_rc' | 'permit' | 'insurance', vehicleId: string | null = null) {
+  const needsExpiry = docType === 'driving_licence' || docType === 'permit' || docType === 'insurance';
+  return uploadKycDocument(driver, {
+    userId: driverId,
+    docType,
+    vehicleId,
+    fileId: newKycFileId(),
+    file: { body: PHOTO, contentType: 'image/jpeg' },
+    form: { docNumber: null, expiresOn: needsExpiry ? NEXT_YEAR : null },
+  });
+}
+
+beforeAll(async () => {
+  const existing = (await authUsers(stack)).find((u) => u.phone === toStoredPhone(DRIVER_NUMBER));
+  if (existing) await resetDriver(existing.id);
+  await signInAdmin();
+});
+
+afterAll(async () => {
+  if (driverId) await resetDriver(driverId);
+});
+
+describe('a driver gets verified', () => {
+  it('signs in to Routo Partner and is shown onboarding until KYC starts', async () => {
+    await requestOtp(driver, DRIVER_NUMBER);
+    await verifyOtp(driver, DRIVER_NUMBER, '123456');
+    const { data } = await driver.auth.getUser();
+    driverId = data.user!.id;
+    await saveProfile(driver, driverId, { fullName: 'Harish Bisht', gender: 'male' });
+
+    const account = await fetchAccount(driver);
+    expect(partnerStep({ status: 'signed-in', account })).toBe('onboarding');
+  });
+
+  it('starts KYC, which makes them a driver with documents to upload', async () => {
+    await startKyc(driver, driverId, 'Harish Bisht');
+    const account = await fetchAccount(driver);
+    expect(account.roles).toContain('driver');
+    expect(partnerStep({ status: 'signed-in', account })).toBe('ready');
+
+    const data = await fetchPartnerData(driver, driverId);
+    expect(partnerStage(data.driver!.kyc_status, data.vehicles)).toEqual({ stage: 'documents', rejected: false });
+  });
+
+  it('cannot send KYC for review before uploading the documents', async () => {
+    await upload('photo');
+    const error = await submitKyc(driver, driverId).catch((e: unknown) => e);
+    expect(friendlyError(error)).toBe('Upload these before sending for review: Driving licence, Police verification.');
+  });
+
+  it('uploads the rest to Storage and sends KYC for review', async () => {
+    await upload('driving_licence');
+    await upload('police_verification');
+    const data = await fetchPartnerData(driver, driverId);
+    expect(readyToSubmit(kycChecklist(data.documents))).toBe(true);
+
+    const { data: files } = await driver.storage.from(KYC_BUCKET).list(driverId);
+    expect(files).toHaveLength(3);
+
+    await submitKyc(driver, driverId);
+    const after = await fetchPartnerData(driver, driverId);
+    expect(partnerStage(after.driver!.kyc_status, after.vehicles)).toEqual({ stage: 'in-review' });
+  });
+
+  it('cannot upload a file type the bucket does not take', async () => {
+    const error = await uploadKycDocument(driver, {
+      userId: driverId,
+      docType: 'photo',
+      vehicleId: null,
+      fileId: newKycFileId(),
+      file: { body: PHOTO, contentType: 'image/gif' as 'image/jpeg' },
+      form: { docNumber: null, expiresOn: null },
+    }).catch((e: unknown) => e);
+    expect(friendlyError(error)).toBe('Upload a photo (JPEG or PNG) or a PDF.');
+  });
+
+  it('appears in the admin\'s queue, with files the admin can open', async () => {
+    const queue = await fetchReviewQueue(admin);
+    expect(queue.drivers.map((d) => d.userId)).toContain(driverId);
+
+    const review = await fetchDriverReview(admin, driverId);
+    expect(review?.phone).toBe(toStoredPhone(DRIVER_NUMBER));
+    expect(review?.documents).toHaveLength(3);
+
+    const urls = await signedFileUrls(admin, review!.documents.map((d) => d.storage_path));
+    const response = await fetch(urls.get(review!.documents[0]!.storage_path)!);
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PHOTO);
+  });
+
+  it('cannot be approved before the documents are', async () => {
+    const error = await decideDriver(admin, driverId, { decision: 'approved' }).catch((e: unknown) => e);
+    expect(reviewErrorMessage(error)).toBe(
+      'Approve every required document first. Expired documents need a new upload from the driver.',
+    );
+  });
+
+  it('is approved once the admin approves each document', async () => {
+    const review = await fetchDriverReview(admin, driverId);
+    for (const doc of review!.documents) await reviewDocument(admin, doc.id, { decision: 'approved' });
+    await decideDriver(admin, driverId, { decision: 'approved' });
+
+    const data = await fetchPartnerData(driver, driverId);
+    expect(partnerStage(data.driver!.kyc_status, data.vehicles)).toEqual({ stage: 'add-vehicle' });
+
+    const { data: log } = await admin
+      .from('audit_log')
+      .select('action, actor_id')
+      .eq('entity', 'drivers')
+      .eq('entity_id', driverId)
+      .gte('created_at', startedAt)
+      .order('id');
+    expect(log?.map((l) => l.action)).toEqual(['kyc.driver.submitted', 'kyc.driver.approved']);
+    expect(log?.[1]?.actor_id).not.toBe(driverId);
+  });
+});
+
+describe('the driver adds a vehicle and lists trips', () => {
+  let vehicleId: string;
+  const registration = `UK04TB${String(Math.floor(1000 + Math.random() * 9000))}`;
+
+  it('adds a vehicle, which waits for review', async () => {
+    vehicleId = await addVehicle(driver, driverId, {
+      registration_number: registration,
+      make: 'Toyota',
+      model: 'Innova Crysta',
+      color: 'White',
+      year: 2022,
+      layout_code: 'suv_6_bench',
+      has_ac: true,
+    });
+    for (const doc of ['vehicle_rc', 'permit', 'insurance'] as const) await upload(doc, vehicleId);
+
+    const data = await fetchPartnerData(driver, driverId);
+    expect(partnerStage(data.driver!.kyc_status, data.vehicles)).toEqual({ stage: 'vehicle-in-review' });
+    expect(data.vehicles[0]?.layout.seats.map((s) => s.seat_code)).toEqual(['1A', '2A', '2B', '2C', '3A', '3C']);
+  });
+
+  it('cannot add the same registration number twice', async () => {
+    const error = await addVehicle(driver, driverId, {
+      registration_number: registration,
+      make: 'Maruti',
+      model: 'Ertiga',
+      color: null,
+      year: null,
+      layout_code: 'suv_6_bench',
+      has_ac: true,
+    }).catch((e: unknown) => e);
+    expect(friendlyError(error)).toBe('A vehicle with this registration number is already on Routo. Contact Routo if it is yours.');
+  });
+
+  it('is approved by the admin after its documents', async () => {
+    const queue = await fetchReviewQueue(admin);
+    expect(queue.vehicles.map((v) => v.id)).toContain(vehicleId);
+
+    const review = await fetchVehicleReview(admin, vehicleId);
+    for (const doc of review!.documents) await reviewDocument(admin, doc.id, { decision: 'approved' });
+    await decideVehicle(admin, vehicleId, { decision: 'approved' });
+
+    const data = await fetchPartnerData(driver, driverId);
+    expect(partnerStage(data.driver!.kyc_status, data.vehicles)).toEqual({ stage: 'ready' });
+  });
+
+  it('creates and publishes a trip from the form, priced per seat', async () => {
+    const form = await fetchTripFormData(driver);
+    const route = form.routes.find((r) => r.origin === 'Haldwani' && r.destination === 'Delhi')!;
+    const data = await fetchPartnerData(driver, driverId);
+    const pickups = route.hubs.filter((h) => h.kind === 'pickup').map((h) => h.hubId);
+    const drops = route.hubs.filter((h) => h.kind === 'drop').map((h) => h.hubId);
+
+    const parsed = parseTripForm(
+      {
+        routeId: route.id,
+        vehicleId,
+        date: addDays(indiaToday(), 3),
+        time: '06:30',
+        basePrice: '650',
+        frontExtra: '50',
+        thirdRowDiscount: '100',
+        pickupHubIds: pickups.slice(1),
+        dropHubIds: drops,
+        returnDeal: false,
+      },
+      { now: new Date(), bookingCutoffMinutes: form.settings.bookingCutoffMinutes, seats: data.vehicles[0]!.layout.seats },
+    );
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+
+    const tripId = await createTrip(driver, parsed.args, true);
+    const trip = await fetchTrip(driver, tripId);
+    expect(trip.status).toBe('scheduled');
+    expect(trip.origin).toBe('Haldwani');
+    expect(trip.stops.map((s) => s.name)).toEqual([
+      'Haldwani Bus Stand',
+      'Rudrapur Bus Stand',
+      'Anand Vihar ISBT',
+      'Kashmere Gate ISBT',
+    ]);
+    expect(trip.seats.map((s) => [s.code, s.pricePaise])).toEqual([
+      ['1A', 70_000],
+      ['2A', 65_000],
+      ['2B', 65_000],
+      ['2C', 65_000],
+      ['3A', 55_000],
+      ['3C', 55_000],
+    ]);
+
+    // Passengers see it without signing in.
+    const { data: seen } = await visitor.from('trips').select('id, status').eq('id', tripId).single();
+    expect(seen).toEqual({ id: tripId, status: 'scheduled' });
+  });
+
+  it('saves a draft, publishes it later, and deletes another draft', async () => {
+    const form = await fetchTripFormData(driver);
+    const route = form.routes.find((r) => r.origin === 'Delhi')!;
+    const args = {
+      p_vehicle_id: vehicleId,
+      p_route_id: route.id,
+      p_departure_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+      p_base_seat_price_paise: 70_000,
+      p_pickup_hub_ids: route.hubs.filter((h) => h.kind === 'pickup').map((h) => h.hubId),
+      p_drop_hub_ids: route.hubs.filter((h) => h.kind === 'drop').map((h) => h.hubId),
+      p_seat_adjustments: {},
+      p_is_return_deal: false,
+    };
+    const draft = await createTrip(driver, args, false);
+    const other = await createTrip(driver, { ...args, p_departure_at: new Date(Date.now() + 6 * 86_400_000).toISOString() }, false);
+
+    const { data: hidden } = await visitor.from('trips').select('id').eq('id', draft);
+    expect(hidden).toEqual([]);
+
+    await publishTrip(driver, draft);
+    await deleteDraftTrip(driver, other);
+
+    const trips = await fetchMyTrips(driver, driverId);
+    expect(trips.map((t) => [t.origin, t.status])).toEqual([
+      ['Haldwani', 'scheduled'],
+      ['Delhi', 'scheduled'],
+    ]);
+  });
+
+  it('is told why a trip cannot be listed', async () => {
+    const form = await fetchTripFormData(driver);
+    const route = form.routes.find((r) => r.origin === 'Haldwani')!;
+    const error = await createTrip(
+      driver,
+      {
+        p_vehicle_id: vehicleId,
+        p_route_id: route.id,
+        p_departure_at: new Date(Date.now() + 86_400_000).toISOString(),
+        p_base_seat_price_paise: 65_000,
+        p_pickup_hub_ids: route.hubs.filter((h) => h.kind === 'pickup').map((h) => h.hubId),
+        p_drop_hub_ids: route.hubs.filter((h) => h.kind === 'drop').map((h) => h.hubId),
+        p_seat_adjustments: {},
+        p_is_return_deal: true,
+      },
+      true,
+    ).catch((e: unknown) => e);
+    expect(friendlyError(error)).toBe('Return deals are not available on this route yet.');
+  });
+});

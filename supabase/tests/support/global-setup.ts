@@ -67,6 +67,8 @@ export default async function setup(): Promise<() => Promise<void>> {
     password,
     port,
     persistent: false,
+    // UTF-8 like Supabase, whatever the computer's own code page (Windows defaults to WIN1252).
+    initdbFlags: ['--encoding=UTF8', '--no-locale'],
     onLog: () => {},
   });
 

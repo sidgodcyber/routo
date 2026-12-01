@@ -7,4 +7,7 @@ export * from './return-deal.ts';
 export * from './enums.ts';
 export * from './auth.ts';
 export * from './app-gate.ts';
+export * from './india-time.ts';
+export * from './kyc.ts';
+export * from './trip-form.ts';
 export type { Database, Json } from './database.types.ts';

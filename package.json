@@ -23,7 +23,8 @@
     "staff:create": "node scripts/create-staff-user.mjs",
     "passenger": "pnpm --filter @routo/passenger start",
     "driver": "pnpm --filter @routo/driver start",
-    "icons": "node scripts/make-placeholder-icons.mjs"
+    "icons": "node scripts/make-placeholder-icons.mjs",
+    "admin": "pnpm --filter @routo/admin dev"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.0",

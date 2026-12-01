@@ -32,3 +32,11 @@ Thumbs.db
 apps/*/android/
 apps/*/ios/
 apps/*/expo-env.d.ts
+
+# Next.js (apps/admin)
+apps/admin/.next/
+apps/admin/next-env.d.ts
+*.tsbuildinfo
+
+# Design checks (taste-skill), regenerated on each run
+.taste-skill/

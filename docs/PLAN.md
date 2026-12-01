@@ -40,14 +40,14 @@ Each app is then mostly its own screens and navigation, wiring `ui` to `mobile`,
 
 ## Phases
 
-Phases 1, 2 and 2b are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile.
+Phases 1, 2, 2b and 3 are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile; driver KYC, vehicles and trip creation in Routo Partner, with KYC review in the admin dashboard.
 
 | Phase | Scope | Routo | Routo Partner | Admin |
 | --- | --- | --- | --- | --- |
 | 1 | Schema, row level security, seed data | | | |
 | 2 | Auth (phone OTP) and roles, backend | | | |
 | **2b** | **App shells.** Both apps created, with names, IDs, placeholder icons and splash screens; `packages/ui` with the theme and shared components; `packages/mobile` with the Supabase client; phone sign-in and profile in both; tab layouts with empty screens. Config tests: Routo declares no background location permission, Routo Partner does, and the IDs differ. | ✓ | ✓ | |
-| 3 | Driver KYC and trip creation | | ✓ | ✓ (approve KYC) |
+| **3** | **Driver KYC and trip creation.** Routo Partner: start KYC, upload documents (camera or gallery) to private Storage, send for review, add vehicles with their papers, create trips (route, hubs, time, vehicle, per-seat prices) as drafts or published. Admin: staff sign-in, the KYC queue, document photos, approve or send back with a reason, history from the audit log. | | ✓ | ✓ (approve KYC) |
 | 4 | Search, seat map, seat holds | ✓ | | |
 | 5 | Payments, cancellations, refunds | ✓ | ✓ (cancel a trip) | |
 | 6 | Manifest, live tracking, SOS | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | |

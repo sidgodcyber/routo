@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     root: dirname(fileURLToPath(import.meta.url)),
-    include: ['*.test.ts'],
+    include: ['*.test.ts', 'admin/lib/*.test.ts'],
     hookTimeout: 240_000,
   },
 });

@@ -69,6 +69,14 @@ export function friendlyError(error: unknown, { serverIsLocal = false }: { serve
   if (code === 'over_sms_send_rate_limit' || e.status === 429) return 'Please wait a few seconds before asking for another code.';
   if (code === 'phone_provider_disabled') return 'Phone sign-in is switched off on this server.';
   if (/No SMS provider is set up here/.test(message)) return message;
+  // Raised by the database with SQLSTATE RT001: written for people (create_trip, KYC rules).
+  if (code === 'RT001' && message !== '') return message;
+  if (e.status === 413 || /exceeded the maximum allowed size/i.test(message)) return 'That file is too large. Use a photo or PDF under 10 MB.';
+  if (/mime type .* is not supported/i.test(message)) return 'Upload a photo (JPEG or PNG) or a PDF.';
+  if (code === '23505' && /vehicles_registration_number_key/.test(message)) {
+    return 'A vehicle with this registration number is already on Routo. Contact Routo if it is yours.';
+  }
+  if (code === '42501') return 'You are not allowed to do that.';
   if (code === '23514') return 'Some of those details were not accepted. Check them and try again.';
   return 'Something went wrong. Please try again.';
 }

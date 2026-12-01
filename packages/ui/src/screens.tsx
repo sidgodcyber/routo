@@ -12,7 +12,7 @@ import {
   parseProfileForm,
   phoneInputSchema,
 } from '@routo/shared';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button, Card, ChoiceChips, ErrorBanner, Row, Screen, Stack, TextField } from './components.tsx';
 import { colors } from './theme.ts';
@@ -250,9 +250,11 @@ export interface AccountScreenProps {
   busy: boolean;
   onEditProfile: () => void;
   onSignOut: () => void;
+  /** What this app adds to the profile, such as Routo Partner's documents and vehicles. */
+  children?: ReactNode;
 }
 
-export function AccountScreen({ account, note, busy, onEditProfile, onSignOut }: AccountScreenProps) {
+export function AccountScreen({ account, note, busy, onEditProfile, onSignOut, children }: AccountScreenProps) {
   return (
     <Screen>
       <AppText variant="title">Profile</AppText>
@@ -275,6 +277,7 @@ export function AccountScreen({ account, note, busy, onEditProfile, onSignOut }:
         )}
         <Button label="Edit profile" variant="secondary" onPress={onEditProfile} disabled={busy} />
       </Card>
+      {children}
       <Button label="Sign out" variant="quiet" onPress={onSignOut} busy={busy} />
     </Screen>
   );

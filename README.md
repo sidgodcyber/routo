@@ -17,8 +17,8 @@ One phone number is one account in both apps. The brief is in [docs/BRIEF.md](do
 | --- | --- | --- |
 | 1 | Schema, row level security, seed data | Done |
 | 2 | Auth (phone OTP) and roles, backend | Done |
-| 2b | App shells: both apps, shared UI, sign-in and profile | Done, ready to try on a phone |
-| 3 | Driver KYC and trip creation (Routo Partner, admin approval) | |
+| 2b | App shells: both apps, shared UI, sign-in and profile | Done |
+| 3 | Driver KYC and trip creation (Routo Partner, admin approval) | Done, ready to try |
 | 4 | Search, seat map, seat holds (Routo) | |
 | 5 | Payments, cancellations, refunds | |
 | 6 | Manifest, live tracking, SOS | |
@@ -32,17 +32,20 @@ Which app each phase touches is in [docs/PLAN.md](docs/PLAN.md#phases).
 ```
 apps/passenger     Routo: Expo + Expo Router passenger app (phase 2b on)
 apps/driver        Routo Partner: Expo + Expo Router driver app (phase 2b on)
-apps/admin         Next.js operations dashboard (phase 3 on)
+apps/admin         Next.js operations dashboard: staff sign-in and KYC review (phase 3 on)
 packages/shared    Platform-free TypeScript: database types, zod schemas, fare / cancellation /
-                   commission maths, which screen to show. Also used by admin and Edge Functions
+                   commission maths, which screen to show, KYC checklists, the trip form, Indian
+                   time. Also used by admin and Edge Functions
 packages/ui        React Native UI only: theme, components and screens both apps share
-packages/mobile    React Native clients both apps share: Supabase (phase 2b), maps (phase 4),
-                   payments (phase 5)
+packages/mobile    React Native clients both apps share: Supabase (phase 2b), Routo Partner's
+                   KYC, vehicle and trip calls (phase 3), maps (phase 4), payments (phase 5)
 apps/app-configs.test.ts   What each app asks Android for (Routo: never background location)
+apps/admin/lib/*.test.ts   The dashboard's formatting and review rules
 e2e/               End-to-end tests against the local Supabase stack
 supabase/
   migrations/      The schema, in order: foundation, geography, drivers and vehicles,
-                   trips, bookings and payments, payouts, safety, row level security
+                   trips, bookings and payments, payouts, safety, row level security, auth,
+                   KYC files and review, create_trip()
   seed.sql         Haldwani ↔ Delhi cities, hubs and routes
   tests/           Database tests: business rules, access rules, seat races
 scripts/           create-staff-user.mjs (pnpm staff:create), make-placeholder-icons.mjs
@@ -61,7 +64,7 @@ docs/PLAN.md       The current plan: the two apps, shared packages, phases
 
 ```bash
 pnpm install
-cp .env.example .env        # read by pnpm staff:create and by both apps
+cp .env.example .env        # read by pnpm staff:create, both apps and the admin dashboard
 ```
 
 ## Run the tests
@@ -72,7 +75,7 @@ pnpm test:shared    # fare, cancellation and commission maths, forms, which scre
 pnpm test:mobile    # session storage, config and error messages of packages/mobile
 pnpm test:db        # database tests (about 30 s)
 pnpm test:scripts   # the guards in scripts/ (localhost only, hidden password, no key in output)
-pnpm test:apps      # both apps' Android and iOS permissions, IDs and names (about 40 s)
+pnpm test:apps      # both apps' permissions, IDs and names, and the dashboard's helpers (about 40 s)
 pnpm typecheck
 ```
 
@@ -80,7 +83,7 @@ With the local Supabase stack running (see below), two more suites run against t
 
 ```bash
 pnpm test:db:supabase   # the database tests on Supabase; run `pnpm db:reset` afterwards
-pnpm test:e2e           # sign-in end to end over HTTP, like the apps (folder e2e/)
+pnpm test:e2e           # sign-in, KYC and trips end to end over HTTP, like the apps (folder e2e/)
 ```
 
 `pnpm test:e2e` covers:
@@ -88,13 +91,14 @@ pnpm test:e2e           # sign-in end to end over HTTP, like the apps (folder e2
 - [phone-otp.test.ts](e2e/phone-otp.test.ts): a test number signs in with 123456 and becomes a passenger, a wrong code is refused, signing in again makes no second account, and other numbers are refused.
 - [mobile-auth.test.ts](e2e/mobile-auth.test.ts): the sign-in and profile code both apps run (`packages/mobile`): sign in, complete the profile, which screen each app then shows, and sign out.
 - [staff-user.test.ts](e2e/staff-user.test.ts): `pnpm staff:create` makes an admin who signs in with email and password, re-runs change nothing, and public email sign-up stays closed.
+- [partner-flow.test.ts](e2e/partner-flow.test.ts): Phase 3 from both sides, with the code the apps run. A driver starts KYC in Routo Partner, uploads files to Storage and sends them for review; an admin, through the dashboard's code, opens the files and approves them; the driver adds a vehicle, it is approved, and the driver creates, publishes and deletes trips, which passengers can then see.
 
-It cleans up the users it creates, so it can be run repeatedly.
+It can be run repeatedly. Most files delete the users they create. Accounts that have acted appear in `audit_log`, which is append-only and keeps them, so `partner-flow` instead reuses +91 99999 00006 and `partner-flow-admin@routo.test` and clears what its last run left.
 
 `pnpm test:db` needs no Docker and no running Supabase. It downloads nothing at run time. Each run:
 
 1. starts a throwaway Postgres 17 in your temp folder;
-2. applies a small stand-in for Supabase's `auth` schema and default grants;
+2. applies a small stand-in for Supabase's `auth` and `storage` schemas and default grants;
 3. applies every migration, then the seed twice, to prove the seed can be re-run;
 4. runs the tests and deletes the database.
 
@@ -104,6 +108,10 @@ What the tests prove, by file:
 - [rules.test.ts](supabase/tests/rules.test.ts): each business rule the database enforces, including with every trigger switched off for the six-seat cap.
 - [rls.test.ts](supabase/tests/rls.test.ts): what visitors, passengers, drivers and admins can and cannot read or change, acting exactly as the apps will through the API.
 - [seat-race.test.ts](supabase/tests/seat-race.test.ts): concurrent transactions competing for one seat; exactly one wins.
+- [kyc.test.ts](supabase/tests/kyc.test.ts): who may upload, read and delete KYC files; what a driver must upload before sending KYC for review; the audit trail of every review.
+- [create-trip.test.ts](supabase/tests/create-trip.test.ts): `create_trip()` and `publish_trip()`: stops, seat prices, drafts, and the reason given for each refusal.
+
+The test Postgres is created in UTF-8, like Supabase, whatever the computer's code page.
 
 ## Run the local Supabase stack
 
@@ -114,7 +122,9 @@ pnpm db:start       # first run downloads the Supabase images (a few minutes)
 pnpm db:reset       # applies supabase/migrations and supabase/seed.sql
 ```
 
-`pnpm db:start` prints the local URLs and keys. Copy the anon and service role keys into `.env`. Studio (the database UI) runs at http://127.0.0.1:54323.
+`pnpm db:start` prints the local URLs and keys. Copy the anon key into `SUPABASE_ANON_KEY` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and the service role key into `SUPABASE_SERVICE_ROLE_KEY`. Studio (the database UI) runs at http://127.0.0.1:54323.
+
+To apply new migrations without wiping your local accounts, run `pnpm exec supabase migration up`. `pnpm db:reset` rebuilds the database from scratch and deletes everything in it.
 
 `pnpm db:types` writes the generated database types to `packages/shared/src/database.types.ts`.
 
@@ -124,9 +134,9 @@ No SMS is sent locally and no SMS account is needed. Sign in with a test number 
 
 | Number | Code |
 | --- | --- |
-| +91 99999 00001 to +91 99999 00005 | 123456 |
+| +91 99999 00001 to +91 99999 00006 | 123456 |
 
-Any other number is refused with "No SMS provider is set up here". The end-to-end tests use +91 99999 00004 and 00005 and delete those accounts, so use 00001 to 00003 for trying the apps. After editing `supabase/config.toml`, run `pnpm db:stop` and `pnpm db:start` so the auth service picks it up.
+Any other number is refused with "No SMS provider is set up here". The end-to-end tests use +91 99999 00004 to 00006 and clear those accounts, so use 00001 to 00003 for trying the apps. After editing `supabase/config.toml`, run `pnpm db:stop` and `pnpm db:start` so the auth service picks it up.
 
 Real SMS (MSG91) goes through Supabase's Send SMS hook; see D38 in [DECISIONS.md](DECISIONS.md).
 
@@ -144,11 +154,25 @@ Both apps run in **Expo Go**, the free Expo app from the Play Store, on an Andro
 3. Run `pnpm passenger` for Routo or `pnpm driver` for Routo Partner, and scan the QR code with Expo Go. After changing `.env`, restart with `pnpm passenger --clear` (or `pnpm driver --clear`) to clear the cache.
 4. Sign in with +91 99999 00001 and the code `123456`.
 
-What to expect in Phase 2b:
+What to expect:
 
 - **Both apps:** phone sign-in, then a one-time profile (name, gender, optional emergency contact), then the tabs. Profile shows your details, lets you edit them, and signs out.
-- **Routo:** tabs Home, My Rides, Messages and Profile; the first three are placeholders until their phases.
-- **Routo Partner:** the same number signs in to the same account. Until KYC is started it shows "Become a Routo Partner"; verification opens in Phase 3. Tabs are Trips, Earnings and Profile.
+- **Routo:** tabs Home, My Rides, Messages and Profile; the first three show "coming soon" until search and booking are built.
+- **Routo Partner** (Phase 3), with the same number:
+  1. "Become a Routo Partner", then **Start verification**.
+  2. The Trips tab says what to do next. Upload the driving licence, police verification and your photo (camera or gallery; any photo works for a try), then **Send for review**.
+  3. Add a vehicle while you wait: registration number, seats, and photos of its RC, permit and insurance.
+  4. Approve the driver and the vehicle in the admin dashboard (next section).
+  5. Back in the app, **Create a trip**: route, vehicle, day and time, pickups and drops, seat price, and optional front-seat and third-row prices. Before you publish, it shows each stop's time and what you earn per seat. **Save as draft** keeps it hidden from passengers.
+
+## Review drivers in the admin dashboard
+
+1. Create an admin once with `pnpm staff:create --email you@example.com --role admin` (next section).
+2. Fill `SUPABASE_ANON_KEY` in `.env` (the anon key from `pnpm exec supabase status`). The dashboard reads only the URL and this key; it never uses the service role key.
+3. Run `pnpm admin` and open http://localhost:3000. Sign in with the staff email and password.
+4. **KYC review** lists drivers and vehicles waiting, oldest first. Open one to see each document's photo, number and expiry. Approve or reject each document (a rejection needs a reason, which the driver sees), then approve the driver or vehicle, or send it back with a reason.
+
+A driver or vehicle can be approved only once all three of its documents are. Every decision is recorded in `audit_log` and shown in the page's history. Links to the files work for five minutes.
 - In Expo Go, the apps show Expo Go's icon and name. Their own names, icons and permissions appear in a development build (`pnpm --filter @routo/passenger exec expo run:android`, which needs Android Studio). Background location needs that build too; it is used from Phase 6.
 
 ## Create a staff user (admin)
@@ -174,5 +198,7 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 - Replace the placeholder icons and splash images (`pnpm icons` draws them) with the real artwork.
 - Review the extra Android permissions Expo adds by default (`SYSTEM_ALERT_WINDOW`, storage), and block the ones the release builds do not need. `pnpm test:apps` lists what each app holds.
 - Check every hub pin on a map. The seed coordinates are approximate.
+- Serve the admin dashboard over HTTPS only, on a domain that is not indexed. Its pages already send `no-store`, `noindex` and `no-referrer`.
+- Decide who at Routo reviews KYC and how they check each document (for example against the Parivahan and state police portals). The dashboard shows the documents; the checks are people's work.
 - Set each route's reference fare in the admin dashboard. Until it is set, no trip on that route can be a return deal.
 - Confirm the GST rate with a CA (`platform_settings.gst_rate_bps`, default 5%).

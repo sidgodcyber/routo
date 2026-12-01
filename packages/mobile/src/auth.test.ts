@@ -69,3 +69,30 @@ describe('isLoopback', () => {
     expect(isLoopback(url)).toBe(expected);
   });
 });
+
+describe('friendlyError for KYC and trips', () => {
+  it('shows messages the database wrote for people (SQLSTATE RT001) as they are', () => {
+    const error = { code: 'RT001', message: 'This vehicle is not approved yet.' };
+    expect(friendlyError(error)).toBe('This vehicle is not approved yet.');
+  });
+
+  it('never shows other database text', () => {
+    const error = { code: '23514', message: 'new row for relation "trips" violates check constraint "trips_price_matches_mode"' };
+    expect(friendlyError(error)).toBe('Some of those details were not accepted. Check them and try again.');
+  });
+
+  it('explains files Storage refused', () => {
+    expect(friendlyError({ status: 413, message: 'Payload too large' })).toBe('That file is too large. Use a photo or PDF under 10 MB.');
+    expect(friendlyError({ message: 'The object exceeded the maximum allowed size' })).toBe(
+      'That file is too large. Use a photo or PDF under 10 MB.',
+    );
+    expect(friendlyError({ message: 'mime type image/gif is not supported' })).toBe('Upload a photo (JPEG or PNG) or a PDF.');
+  });
+
+  it('explains a registration number that is already on Routo', () => {
+    const error = { code: '23505', message: 'duplicate key value violates unique constraint "vehicles_registration_number_key"' };
+    expect(friendlyError(error)).toBe(
+      'A vehicle with this registration number is already on Routo. Contact Routo if it is yours.',
+    );
+  });
+});

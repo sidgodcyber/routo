@@ -927,8 +927,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "my_account":
+            "create_trip":
+{ Args: { "p_base_seat_price_paise": number,"p_departure_at": string,"p_drop_hub_ids": (string)[],"p_is_return_deal"?: boolean,"p_notes"?: string,"p_pickup_hub_ids": (string)[],"p_publish"?: boolean,"p_route_id": string,"p_seat_adjustments"?: Json,"p_vehicle_id": string }; Returns: string
+                           },
+"my_account":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"publish_trip":
+{ Args: { "p_trip_id": string }; Returns: undefined
                            },
 "send_sms_without_provider":
 { Args: { "event": Json }; Returns: Json

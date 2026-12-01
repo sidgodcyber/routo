@@ -14,6 +14,7 @@ import {
   createVehicle,
   hoursFromNow,
   insertBooking,
+  kycPath,
   routeId,
   tripSeats,
 } from './support/fixtures.ts';
@@ -213,6 +214,13 @@ describe('drivers and KYC', () => {
       );
       expect(rows[0]).toEqual({ kyc_status: 'draft', rating_avg: null, rating_count: 0 });
 
+      for (const [docType, expires] of [['driving_licence', '2031-01-01'], ['police_verification', null], ['photo', null]]) {
+        await c.query(
+          `insert into public.driver_documents (driver_id, doc_type, storage_path, expires_on) values ($1, $2, $3, $4)`,
+          [newcomer, docType, kycPath(newcomer), expires],
+        );
+      }
+
       const submitted = await c.query(
         `update public.drivers set kyc_status = 'submitted' where user_id = $1 returning kyc_status, kyc_submitted_at`,
         [newcomer],
@@ -237,9 +245,9 @@ describe('drivers and KYC', () => {
     await sql(`insert into public.drivers (user_id, display_name) values ($1, 'Rohit Sharma')`, [newcomer]);
     await as(user(newcomer), async (c) => {
       const { rows } = await c.query(
-        `insert into public.driver_documents (driver_id, doc_type, storage_path, status)
-         values ($1, 'driving_licence', 'kyc/x/dl.jpg', 'approved') returning id, status`,
-        [newcomer],
+        `insert into public.driver_documents (driver_id, doc_type, storage_path, status, expires_on)
+         values ($1, 'driving_licence', $2, 'approved', '2031-01-01') returning id, status`,
+        [newcomer, kycPath(newcomer)],
       );
       expect(rows[0].status).toBe('pending');
       const update = await c.query(`update public.driver_documents set status = 'approved' where id = $1`, [rows[0].id]);
@@ -425,8 +433,8 @@ describe('admins', () => {
     const newcomer = await createUser('Rohit Sharma');
     await sql(`insert into public.drivers (user_id, display_name) values ($1, 'Rohit Sharma')`, [newcomer]);
     const [doc] = await sql<{ id: string }>(
-      `insert into public.driver_documents (driver_id, doc_type, storage_path) values ($1, 'photo', 'kyc/p.jpg') returning id`,
-      [newcomer],
+      `insert into public.driver_documents (driver_id, doc_type, storage_path) values ($1, 'photo', $2) returning id`,
+      [newcomer, kycPath(newcomer)],
     );
     await as(user(admin), async (c) => {
       const { rows } = await c.query(

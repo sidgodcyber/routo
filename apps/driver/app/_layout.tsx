@@ -1,6 +1,6 @@
 import { SessionProvider, createRoutoClient, isLoopback, readSupabaseConfig, useSession } from '@routo/mobile';
 import { partnerStep } from '@routo/shared';
-import { LoadingScreen, MessageScreen } from '@routo/ui';
+import { LoadingScreen, MessageScreen, colors } from '@routo/ui';
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -32,6 +32,14 @@ function NotSetUp({ problem }: { problem: string }) {
   useEffect(() => void SplashScreen.hideAsync(), []);
   return <MessageScreen title="Routo Partner is not set up" body={problem} />;
 }
+
+/** Screens opened from the tabs get a header with a back button. */
+const withHeader = {
+  headerShown: true,
+  headerTintColor: colors.primary,
+  headerStyle: { backgroundColor: colors.card },
+  headerShadowVisible: false,
+} as const;
 
 /** Signed out: sign-in. New account: profile. Not a driver yet: onboarding. Otherwise the tabs (partnerStep in packages/shared). */
 function Navigator() {
@@ -69,6 +77,12 @@ function Navigator() {
       <Stack.Protected guard={step === 'ready'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="documents" options={{ ...withHeader, title: 'Your documents' }} />
+        <Stack.Screen name="upload" options={{ ...withHeader, title: 'Upload' }} />
+        <Stack.Screen name="vehicles/new" options={{ ...withHeader, title: 'Add a vehicle' }} />
+        <Stack.Screen name="vehicles/[id]" options={{ ...withHeader, title: 'Vehicle' }} />
+        <Stack.Screen name="trips/new" options={{ ...withHeader, title: 'New trip' }} />
+        <Stack.Screen name="trips/[id]" options={{ ...withHeader, title: 'Trip' }} />
       </Stack.Protected>
     </Stack>
   );

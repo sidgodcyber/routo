@@ -1,12 +1,25 @@
-import { useSignOut } from '@routo/mobile';
-import { AppText, Button, Card, Screen, Stack } from '@routo/ui';
+import { startKyc, useAction, useSession, useSignOut } from '@routo/mobile';
+import { AppText, Button, Card, ErrorBanner, Screen, Stack } from '@routo/ui';
 
 /**
- * Signed in, but not a driver yet. Starting KYC makes them one (D18); the KYC
- * screens arrive in Phase 3.
+ * Signed in, but not a driver yet. Starting verification makes them one
+ * (D18); the Trips tab then walks them through documents and a vehicle.
  */
 export default function Onboarding() {
-  const { busy, onSignOut } = useSignOut();
+  const { client, userId, account, refreshAccount } = useSession();
+  const signOut = useSignOut();
+  const start = useAction();
+
+  const onStart = () => {
+    if (userId === null || account?.full_name == null) return;
+    const name = account.full_name;
+    // Once the account shows the driver role, the app moves to the tabs by itself.
+    void start.run(async () => {
+      await startKyc(client, userId, name);
+      await refreshAccount();
+    });
+  };
+
   return (
     <Screen>
       <AppText variant="title">Become a Routo Partner</AppText>
@@ -17,11 +30,12 @@ export default function Onboarding() {
           <AppText tone="muted">• For each vehicle: RC, permit and insurance (yellow plate only)</AppText>
         </Stack>
         <AppText variant="small" tone="muted">
-          Document upload opens in the next update. You can still book rides in the Routo app with this account.
+          You can take photos of them with your phone. You can still book rides in the Routo app with this account.
         </AppText>
-        <Button label="Start verification" onPress={() => {}} disabled />
+        <ErrorBanner message={start.error} />
+        <Button label="Start verification" onPress={onStart} busy={start.busy} />
       </Card>
-      <Button label="Sign out" variant="quiet" onPress={onSignOut} busy={busy} />
+      <Button label="Sign out" variant="quiet" onPress={signOut.onSignOut} busy={signOut.busy} />
     </Screen>
   );
 }
