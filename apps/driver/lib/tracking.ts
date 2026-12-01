@@ -3,12 +3,15 @@
  * background task receives batches of locations from Android, even with the
  * app in the background or closed, and sends them to Routo. Android shows a
  * notification for as long as it runs. Tracking stops when the trip ends.
+ * Points sent with no signal wait in a queue on the phone and go up when the
+ * signal returns, so the trip's route history is complete.
  *
  * Imported once from app/_layout.tsx: the task must be defined when the app
  * (or Android, waking it in the background) loads the JavaScript.
  */
-import { type RoutoClient, createRoutoClient, readSupabaseConfig, sendLocations, toPoint } from '@routo/mobile';
+import { type LocationQueue, type RoutoClient, createLocationQueue, createRoutoClient, readSupabaseConfig, sendLocations, toPoint } from '@routo/mobile';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { File, Paths } from 'expo-file-system';
 import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
 import * as TaskManager from 'expo-task-manager';
@@ -29,17 +32,53 @@ function tripClient(): RoutoClient | null {
   return client;
 }
 
-TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
-  if (error || !data) return;
-  const tripId = await SecureStore.getItemAsync(ACTIVE_TRIP_KEY);
+/** The queue lives in a file in the app's own storage, which survives the app closing. */
+const queueFile = new File(Paths.document, 'routo-location-queue.json');
+
+let queue: LocationQueue | null = null;
+function locationQueue(): LocationQueue | null {
+  if (queue !== null) return queue;
   const c = tripClient();
-  if (tripId === null || c === null || data.locations.length === 0) return;
+  if (c === null) return null;
+  queue = createLocationQueue(
+    {
+      read: async () => (queueFile.exists ? await queueFile.text() : null),
+      write: async (text) => {
+        if (!queueFile.exists) queueFile.create();
+        await queueFile.write(text);
+      },
+    },
+    (tripId, points) => sendLocations(c, tripId, points),
+  );
+  return queue;
+}
+
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
+  if (error || !data || data.locations.length === 0) return;
+  const tripId = await SecureStore.getItemAsync(ACTIVE_TRIP_KEY);
+  const q = locationQueue();
+  if (tripId === null || q === null) return;
   try {
-    await sendLocations(c, tripId, data.locations.map(toPoint));
+    // Kept first, then sent with anything still waiting; with no signal they wait for the next batch.
+    await q.add(tripId, data.locations.map(toPoint));
   } catch {
-    // No signal on the highway: these points are skipped; the next batch carries the latest position.
+    // The phone's storage failed: nothing more can be done for these points.
   }
 });
+
+/**
+ * Sends positions still waiting from a stretch without signal: when the app
+ * opens, and when a trip ends. Returns how many are still waiting.
+ */
+export async function sendWaitingPositions(): Promise<number> {
+  const q = locationQueue();
+  if (q === null || !canTrackHere()) return 0;
+  try {
+    return (await q.flush()).waiting;
+  } catch {
+    return q.waiting();
+  }
+}
 
 /** Expo Go cannot run background location; the development build can (D76). */
 export function canTrackHere(): boolean {

@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 // Defines the background location task as soon as the JavaScript loads (D77).
-import '../lib/tracking.ts';
+import { sendWaitingPositions } from '../lib/tracking.ts';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -45,6 +45,10 @@ const withHeader = {
 
 /** Signed out: sign-in. New account: profile. Not a driver yet: onboarding. Otherwise the tabs (partnerStep in packages/shared). */
 function Navigator() {
+  // Positions recorded without signal on an earlier run go up as soon as the app opens (D79).
+  useEffect(() => {
+    void sendWaitingPositions();
+  }, []);
   const { state, accountError, refreshAccount } = useSession();
   const step = partnerStep(state);
 

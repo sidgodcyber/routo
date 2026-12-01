@@ -51,7 +51,7 @@ Phases 1 to 6 are done: schema, RLS and seed; auth and roles on the backend; bot
 | **4** | **Search, seat map, seat holds.** Routo: search by from, to, day and passengers, with filters; the seat map with free, taken, women-only and driver seats; passenger names, then an 8-minute hold with a countdown; My Rides. Registration numbers hidden until payment (D63). The map moves to Phase 6 (D66). | ✓ | | |
 | **5** | **Payments, cancellations, refunds.** Routo: pay with Razorpay Checkout, see the car once paid, cancel with the refund shown first. Routo Partner: cancel a trip with a reason, refunding every passenger. Admin: refunds to send by hand and accounts holding seats without paying. Hold limits (D67, D75). | ✓ | ✓ (cancel a trip) | |
 | **6** | **Manifest, live tracking, SOS.** Routo: the car on a map, a family link, SOS with emergency numbers. Routo Partner (development build, D76): the passenger list and its PDF, start with a selfie, background location, end trip. Dashboard: SOS alerts; the public family page. Bookings close by themselves. | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | ✓ (SOS) |
-| 7 | Admin dashboard | | | ✓ |
+| 7 | Admin dashboard, including SOS text alerts to on-call staff with a backup after 2 minutes (D81) | | | ✓ |
 | 8 | Payouts and polish, store listings for both apps | ✓ | ✓ (earnings) | ✓ |
 
 Phase 2b is new. It is proposed as its own stop so the two shells, the shared UI and sign-in can be tested on a phone before Phase 3 adds features to Routo Partner.

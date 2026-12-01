@@ -248,9 +248,9 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 - Check every hub pin on a map. The seed coordinates are approximate.
 - Build the account deletion flow and set the retention period for bookings, payments and payouts (D62), with legal advice on how long each must be kept.
 - Serve the admin dashboard over HTTPS only, on a domain that is not indexed. Its pages already send `no-store`, `noindex` and `no-referrer`.
-- Choose a map tile provider for Routo's map and the family page; OpenStreetMap's own tiles are not for production (D79).
-- Decide who watches SOS alerts, and add a phone or SMS alert for new ones (D81).
-- Serve the family tracking page (/track) on a public domain apart from the staff dashboard, and set `EXPO_PUBLIC_TRACKING_URL` (D80).
+- Choose the map tile provider (Ola Maps, Mappls or MapTiler) for Routo's map and the family page; OpenStreetMap's own tiles are not for production (D79).
+- Name the on-call staff and the backup who receive SOS text messages (D81; the alerts are built in Phase 7).
+- Serve the family tracking page (/track) on its own public domain, apart from the staff dashboard, and set `EXPO_PUBLIC_TRACKING_URL` (D80).
 - Decide who at Routo reviews KYC and how they check each document (for example against the Parivahan and state police portals). The dashboard shows the documents; the checks are people's work.
 - Set each route's reference fare in the admin dashboard. Until it is set, no trip on that route can be a return deal.
 - Confirm the GST rate with a CA (`platform_settings.gst_rate_bps`, default 5%).

@@ -17,7 +17,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { SEAT_CLASS, TRIP_STATUS } from '../../lib/labels.ts';
-import { isTracking, startTracking, stopTracking } from '../../lib/tracking.ts';
+import { isTracking, sendWaitingPositions, startTracking, stopTracking } from '../../lib/tracking.ts';
 
 /** One of the driver's trips. A draft can be published or deleted here; a published trip can be cancelled. */
 export default function Trip() {
@@ -174,10 +174,12 @@ function OnTheWay({ tripId, onEnded }: { tripId: string; onEnded: () => void }) 
   const { client } = useSession();
   const action = useAction();
   const [sharing, setSharing] = useState<boolean | null>(null);
+  const [waiting, setWaiting] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       void isTracking(tripId).then(setSharing);
+      void sendWaitingPositions().then(setWaiting);
     }, [tripId]),
   );
 
@@ -190,6 +192,8 @@ function OnTheWay({ tripId, onEnded }: { tripId: string; onEnded: () => void }) 
           void action.run(async () => {
             await endTrip(client, tripId);
             await stopTracking();
+            // Positions from a stretch without signal still go up after the end (D79).
+            await sendWaitingPositions();
             onEnded();
           }),
       },
@@ -198,6 +202,11 @@ function OnTheWay({ tripId, onEnded }: { tripId: string; onEnded: () => void }) 
   return (
     <Card>
       <AppText variant="label">{sharing === false ? 'Your location is not being shared' : 'Sharing your location with passengers'}</AppText>
+      {waiting > 0 && (
+        <AppText variant="small" tone="muted">
+          {waiting === 1 ? '1 position' : `${waiting} positions`} recorded without signal will be sent when the signal returns.
+        </AppText>
+      )}
       {sharing === false && (
         <Button label="Share location again" variant="secondary" onPress={() => void action.run(async () => {
           await startTracking(tripId);

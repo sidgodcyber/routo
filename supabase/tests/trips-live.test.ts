@@ -178,16 +178,44 @@ describe('location while the trip runs', () => {
 
     expect((await refusal(rpc(await createUser(), 'select public.trip_live($1)', [t.trip]))).message).toBe('This trip is not one of yours.');
     const stranger = await createApprovedDriver();
-    const err = await pgError(rpc(stranger, 'select public.trip_locations_add($1, $2::jsonb)', [t.trip, JSON.stringify(points.slice(0, 1))]));
-    expect(err.code).toBe(ERR.insufficientPrivilege);
+    expect(await refusal(rpc(stranger, 'select public.trip_locations_add($1, $2::jsonb)', [t.trip, JSON.stringify(points.slice(0, 1))]))).toEqual({
+      code: RT,
+      message: 'This trip is not one of yours.',
+    });
   });
 
   it('refuses points before the trip starts', async () => {
     const t = await setup();
-    const err = await pgError(
-      rpc(t.driver, 'select public.trip_locations_add($1, $2::jsonb)', [t.trip, JSON.stringify([{ lat: 29, lng: 79, recorded_at: new Date().toISOString() }])]),
+    expect(
+      await refusal(
+        rpc(t.driver, 'select public.trip_locations_add($1, $2::jsonb)', [t.trip, JSON.stringify([{ lat: 29, lng: 79, recorded_at: new Date().toISOString() }])]),
+      ),
+    ).toEqual({ code: RT, message: 'This trip is not running, so its positions cannot be added.' });
+  });
+
+  it('takes points queued without signal after the trip ends, only from during the trip, for a day (D79)', async () => {
+    const { t } = await running();
+    const startedAt = Date.now();
+    await new Promise((r) => setTimeout(r, 50));
+    await rpc(t.driver, 'select public.trip_end($1)', [t.trip]);
+
+    const during = new Date(startedAt + 10).toISOString();
+    const after = new Date(Date.now() + 60_000).toISOString();
+    const before = new Date(startedAt - 3_600_000).toISOString();
+    const [added] = await rpc<{ n: number }>(t.driver, 'select public.trip_locations_add($1, $2::jsonb) as n', [
+      t.trip,
+      JSON.stringify([
+        { lat: 29.1, lng: 79.4, recorded_at: during },
+        { lat: 29.0, lng: 79.3, recorded_at: after },
+        { lat: 28.9, lng: 79.2, recorded_at: before },
+      ]),
+    ]);
+    expect(added!.n).toBe(1);
+
+    await sql(`update public.trips set ended_at = now() - interval '25 hours' where id = $1`, [t.trip]);
+    expect((await refusal(rpc(t.driver, 'select public.trip_locations_add($1, $2::jsonb)', [t.trip, JSON.stringify([{ lat: 29, lng: 79, recorded_at: during }])]))).message).toBe(
+      'This trip is not running, so its positions cannot be added.',
     );
-    expect(err.code).toBe(ERR.insufficientPrivilege);
   });
 });
 
