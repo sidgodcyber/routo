@@ -31,6 +31,7 @@ interface Result {
   vehicle_model: string;
   layout_code: string;
   driver_name: string;
+  is_own_trip: boolean;
 }
 
 /** A day in India, `days` from today, as YYYY-MM-DD. */
@@ -161,11 +162,17 @@ describe('search_trips()', () => {
     expect(await left(5)).toBe(5);
   });
 
-  it('does not show drivers their own trips', async () => {
+  it('shows drivers their own trips, marked as theirs, so they can see what passengers see (D69)', async () => {
     const day = indiaDay(15);
     const t = await trip(atIndiaTime(day, '05:00'));
-    expect(ids(await search(['haldwani-bus-stand'], ['anand-vihar-isbt'], day, 1, t.driver))).not.toContain(t.id);
-    expect(ids(await search(['haldwani-bus-stand'], ['anand-vihar-isbt'], day, 1, await createUser()))).toContain(t.id);
+    const own = async (userId: string | null) =>
+      (await search(['haldwani-bus-stand'], ['anand-vihar-isbt'], day, 1, userId)).find((r) => r.trip_id === t.id)?.is_own_trip;
+    expect(await own(t.driver)).toBe(true);
+    expect(await own(await createUser())).toBe(false);
+    expect(await own(null)).toBe(false);
+
+    const listing = await as(user(t.driver), async (c) => (await c.query('select is_own_trip from public.trip_listing($1)', [t.id])).rows[0]);
+    expect(listing).toEqual({ is_own_trip: true });
   });
 
   it('asks for between 1 and 6 passengers', async () => {

@@ -15,7 +15,7 @@ It takes about 40 minutes. Each step says what you should see. If something diff
 | Passenger B, "Ravi" | +91 99999 00003 | Routo | Ravi Kumar, Male |
 | Admin | your staff email | Dashboard, in the laptop's browser | |
 
-The driver and the passengers must be different numbers: Routo hides a driver's own trips from them.
+The driver and the passengers must be different numbers: nobody can book seats on their own trip.
 
 **Two passengers at once.** The real test of "two people, one seat" needs two phones, each with Expo Go, on the same Wi-Fi. Any Android phone or iPhone will do as the second. With one phone you can still do everything except tapping Hold at the same moment (Part E shows both ways). The exact simultaneous race also runs automatically in `pnpm test:e2e`.
 
@@ -41,9 +41,11 @@ The driver and the passengers must be different numbers: Routo hides a driver's 
 | --- | --- | --- |
 | A1 | Open Routo Partner and sign in with 00001. | "Become a Routo Partner" (as in Phase 2b). |
 | A2 | Tap **Start verification**. | The Trips tab, asking for documents. |
-| A3 | Open Documents and upload the **driving licence**: take a photo of anything, and leave the expiry empty. | Refused: the licence needs its expiry date. |
-| A4 | Upload it again with an expiry date in the past. | Refused: it has already expired. |
-| A5 | Upload it with a future expiry. Then upload **police verification** and **your photo** (camera or gallery). | Each shows as uploaded, waiting for review. |
+| A3 | Open Documents and upload the **driving licence**: take a photo of anything, and leave the licence number and expiry empty. | Refused: "Enter the licence number" and "Enter the expiry date". |
+| A4 | Enter the number `12345` and an expiry date in the past. | Refused: the number is not as printed, and the licence has expired. |
+| A5 | Enter `UK04 20190012345` and a future expiry, and upload. | Shown as uploaded, waiting for review. |
+| A5a | Upload **police verification**: leave "Issued on" empty, then try tomorrow's date. | Refused each time. With a date about 8 months ago it uploads (this is checked in B4). |
+| A5b | Open **Your photo**. | Only **Take a photo**, no gallery button. The front camera opens (on a few Android phones it may open the back one). |
 | A6 | Tap **Send for review**. | The Trips tab says your documents are being reviewed. |
 | A7 | Add a vehicle: registration `UK04TA1234`, Toyota Innova Crysta, white, the **6 seats: 1 front + 3 middle + 2 third row** layout, AC on. Upload its **RC**, **permit** and **insurance** (future expiry for the last two). | The vehicle shows as waiting for review. |
 
@@ -51,7 +53,8 @@ The driver and the passengers must be different numbers: Routo hides a driver's 
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| B1 | Open http://localhost:3000 and sign in with your staff email. | **KYC review**, with your driver under Drivers and the vehicle under Vehicles. |
+| B1 | Open http://localhost:3000 and sign in with your staff email. | **KYC review**, with your driver under Drivers and the vehicle under Vehicles. "Decided recently" shows only driver decisions on the Drivers tab and only vehicle decisions on the Vehicles tab. |
+| B1a | Open the driver. | All three photos show. The licence shows its number; the police verification shows "Issued …, 8 months ago: older than the 6 months allowed" with **Check the date**. |
 | B2 | Open the driver. **Reject** the photo with the reason "Face not clear", then **Send back** the driver with a reason. | Back to the queue. The driver has left it, and the send-back appears under "Decided recently". |
 | B3 | On the phone, look at the Trips tab and Documents. | Your reason is shown on the photo. Upload a new photo, then **Send for review** again. |
 | B4 | In the dashboard, open the driver again. Approve all three documents, then **Approve** the driver. | "Approve" stays unavailable until all three documents are approved. History lists every decision, with your reasons. |
@@ -121,7 +124,7 @@ Start with 3A and 3C free: let go of any hold on them first (E5).
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| G1 | Sign in to **Routo** with the driver's number, 00001, and search as in D2. | The driver's own trip is not listed. |
+| G1 | Sign in to **Routo** with the driver's number, 00001, and search as in D2. | The trip is listed and labelled **Your trip**. Opening it shows the seat map but no seat can be chosen, with "You can't book seats on your own trip." |
 | G2 | In Routo Partner, open the trip. | It is still published; held seats are not shown to the driver (D22). |
 | G3 | (Optional) Create a trip leaving in about 90 minutes, then search for it after 30 minutes. | Once bookings close, 60 minutes before departure, it no longer appears in search. |
 

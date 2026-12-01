@@ -214,10 +214,15 @@ describe('drivers and KYC', () => {
       );
       expect(rows[0]).toEqual({ kyc_status: 'draft', rating_avg: null, rating_count: 0 });
 
-      for (const [docType, expires] of [['driving_licence', '2031-01-01'], ['police_verification', null], ['photo', null]]) {
+      for (const [docType, expires, number, issued] of [
+        ['driving_licence', '2031-01-01', 'UK04 20190012345', null],
+        ['police_verification', null, null, '2026-11-01'],
+        ['photo', null, null, null],
+      ]) {
         await c.query(
-          `insert into public.driver_documents (driver_id, doc_type, storage_path, expires_on) values ($1, $2, $3, $4)`,
-          [newcomer, docType, kycPath(newcomer), expires],
+          `insert into public.driver_documents (driver_id, doc_type, storage_path, expires_on, doc_number, issued_on)
+           values ($1, $2, $3, $4, $5, $6)`,
+          [newcomer, docType, kycPath(newcomer), expires, number, issued],
         );
       }
 
@@ -245,8 +250,8 @@ describe('drivers and KYC', () => {
     await sql(`insert into public.drivers (user_id, display_name) values ($1, 'Rohit Sharma')`, [newcomer]);
     await as(user(newcomer), async (c) => {
       const { rows } = await c.query(
-        `insert into public.driver_documents (driver_id, doc_type, storage_path, status, expires_on)
-         values ($1, 'driving_licence', $2, 'approved', '2031-01-01') returning id, status`,
+        `insert into public.driver_documents (driver_id, doc_type, storage_path, status, expires_on, doc_number)
+         values ($1, 'driving_licence', $2, 'approved', '2031-01-01', 'UK04 20190012345') returning id, status`,
         [newcomer, kycPath(newcomer)],
       );
       expect(rows[0].status).toBe('pending');

@@ -21,6 +21,8 @@ export const platformSettingsSchema = z.object({
   cancellationFeeCapPaise: z.int().min(0),
   refundAfterBookingClose: z.boolean(),
   complaintResponseHours: z.int().min(1).max(720),
+  /** Police certificates older than this are flagged on the review page (D68). */
+  policeVerificationMaxAgeMonths: z.int().min(1).max(36),
 });
 
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
@@ -35,6 +37,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   cancellationFeeCapPaise: 10_000,
   refundAfterBookingClose: false,
   complaintResponseHours: 48,
+  policeVerificationMaxAgeMonths: 6,
 };
 
 /** The `platform_settings` row as the database returns it. */
@@ -48,6 +51,7 @@ export const platformSettingsRowSchema = z.object({
   cancellation_fee_cap_paise: z.number(),
   refund_after_booking_close: z.boolean(),
   complaint_response_hours: z.number(),
+  police_verification_max_age_months: z.number(),
 });
 
 export type PlatformSettingsRow = z.infer<typeof platformSettingsRowSchema>;
@@ -64,5 +68,6 @@ export function platformSettingsFromRow(row: unknown): PlatformSettings {
     cancellationFeeCapPaise: r.cancellation_fee_cap_paise,
     refundAfterBookingClose: r.refund_after_booking_close,
     complaintResponseHours: r.complaint_response_hours,
+    policeVerificationMaxAgeMonths: r.police_verification_max_age_months,
   });
 }

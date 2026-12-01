@@ -8,7 +8,8 @@ function detailFor(item: ChecklistItem): string | undefined {
   if (item.state === 'rejected' && doc?.review_note) return `Routo says: ${doc.review_note}`;
   if (item.state === 'expired' && doc?.expires_on) return `Expired on ${formatIndianDate(doc.expires_on)}. Upload the current one.`;
   if (doc?.expires_on) return `Valid until ${formatIndianDate(doc.expires_on)}`;
-  if (item.state === 'missing') return 'Tap to take a photo or choose one';
+  if (item.state === 'missing') return KYC_DOCS[item.docType].selfie ? 'Tap to take it with the front camera' : 'Tap to take a photo or choose one';
+  if (doc?.issued_on) return `Issued ${formatIndianDate(doc.issued_on)}`;
   return undefined;
 }
 

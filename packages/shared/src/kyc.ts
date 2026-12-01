@@ -28,6 +28,22 @@ export type KycFileType = keyof typeof KYC_FILE_TYPES;
 /** The largest file the bucket accepts. */
 export const KYC_MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+/**
+ * What a file really is, from its first bytes, or null if it is not a JPEG,
+ * PNG, WebP or PDF. Storage only checks the type a file claims to be, so the
+ * apps check the bytes before uploading: a phone that failed to read a photo
+ * once uploaded the text "File not found" as a JPEG.
+ */
+export function sniffKycFileType(bytes: Uint8Array): KycFileType | null {
+  const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);
+  const ascii = (offset: number, text: string) => [...text].every((c, i) => bytes[offset + i] === c.charCodeAt(0));
+  if (bytes.length >= 3 && starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (bytes.length >= 8 && starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (bytes.length >= 12 && ascii(0, 'RIFF') && ascii(8, 'WEBP')) return 'image/webp';
+  if (bytes.length >= 5 && ascii(0, '%PDF-')) return 'application/pdf';
+  return null;
+}
+
 /** Where a new upload goes: `<driver id>/<random id>.<ext>`, which the database also insists on. */
 export function kycFilePath(driverId: string, fileId: string, contentType: KycFileType): string {
   return `${driverId}/${fileId}.${KYC_FILE_TYPES[contentType]}`;
@@ -51,6 +67,12 @@ export interface KycDocInfo {
   needsExpiry: boolean;
   /** Label for the number printed on it, when it has one worth recording. */
   numberLabel: string | null;
+  /** The number must be given (D68). */
+  numberRequired: boolean;
+  /** The date it was issued must be given, such as a police certificate's (D68). */
+  needsIssueDate: boolean;
+  /** Taken with the front camera there and then, never chosen from the gallery (D68). */
+  selfie: boolean;
 }
 
 export const KYC_DOCS: Record<KycDocType, KycDocInfo> = {
@@ -59,36 +81,54 @@ export const KYC_DOCS: Record<KycDocType, KycDocInfo> = {
     hint: 'The side with your photo. All four corners in the picture, no glare.',
     needsExpiry: true,
     numberLabel: 'Licence number',
+    numberRequired: true,
+    needsIssueDate: false,
+    selfie: false,
   },
   police_verification: {
     label: 'Police verification',
     hint: 'The certificate from your police station or the state police website.',
     needsExpiry: false,
     numberLabel: null,
+    numberRequired: false,
+    needsIssueDate: true,
+    selfie: false,
   },
   photo: {
     label: 'Your photo',
-    hint: 'A clear photo of your face in good light, without sunglasses or a cap.',
+    hint: 'A clear photo of your face, taken now with the front camera, in good light, without sunglasses or a cap.',
     needsExpiry: false,
     numberLabel: null,
+    numberRequired: false,
+    needsIssueDate: false,
+    selfie: true,
   },
   vehicle_rc: {
     label: 'Registration certificate (RC)',
     hint: 'The page with the registration number and the owner\'s name.',
     needsExpiry: false,
     numberLabel: null,
+    numberRequired: false,
+    needsIssueDate: false,
+    selfie: false,
   },
   permit: {
     label: 'Permit',
     hint: 'The commercial (taxi or tourist) permit for this vehicle.',
     needsExpiry: true,
     numberLabel: 'Permit number',
+    numberRequired: false,
+    needsIssueDate: false,
+    selfie: false,
   },
   insurance: {
     label: 'Insurance',
     hint: 'The policy page showing the vehicle number and the cover dates.',
     needsExpiry: true,
     numberLabel: 'Policy number',
+    numberRequired: false,
+    needsIssueDate: false,
+    selfie: false,
   },
 };
 
@@ -101,6 +141,8 @@ export interface KycDocument {
   doc_number: string | null;
   /** YYYY-MM-DD */
   expires_on: string | null;
+  /** YYYY-MM-DD, for a police verification certificate. */
+  issued_on: string | null;
   status: 'pending' | 'approved' | 'rejected';
   review_note: string | null;
   created_at: string;
@@ -212,12 +254,16 @@ export interface DocumentFormInput {
   docNumber: string;
   /** As typed, DD/MM/YYYY. */
   expiresOn: string;
+  /** As typed, DD/MM/YYYY. */
+  issuedOn: string;
 }
 
 export interface DocumentForm {
   docNumber: string | null;
   /** YYYY-MM-DD */
   expiresOn: string | null;
+  /** YYYY-MM-DD */
+  issuedOn: string | null;
 }
 
 export type DocumentFormErrors = Partial<Record<keyof DocumentFormInput, string>>;
@@ -233,6 +279,10 @@ export function parseDocumentForm(
 
   const docNumber = input.docNumber.trim().toUpperCase().replace(/\s+/g, ' ');
   if (docNumber.length > 40) errors.docNumber = 'Keep it under 40 characters';
+  else if (info.numberRequired && docNumber === '') errors.docNumber = `Enter the ${info.numberLabel?.toLowerCase() ?? 'number'}`;
+  else if (docType === 'driving_licence' && !/^[A-Z]{2}[A-Z0-9]{6,18}$/.test(docNumber.replace(/[\s/-]/g, ''))) {
+    errors.docNumber = 'Enter it as printed, such as UK04 20190012345';
+  }
 
   let expiresOn: string | null = null;
   if (input.expiresOn.trim() === '') {
@@ -243,8 +293,48 @@ export function parseDocumentForm(
     else if (expiresOn < today) errors.expiresOn = 'This has expired. Upload the current one.';
   }
 
+  let issuedOn: string | null = null;
+  if (info.needsIssueDate) {
+    if (input.issuedOn.trim() === '') errors.issuedOn = 'Enter the date it was issued';
+    else {
+      issuedOn = parseIndianDate(input.issuedOn);
+      if (issuedOn === null) errors.issuedOn = 'Enter the date as DD/MM/YYYY';
+      else if (issuedOn > today) errors.issuedOn = 'This date is in the future';
+    }
+  }
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, form: { docNumber: docNumber === '' || info.numberLabel === null ? null : docNumber, expiresOn } };
+  return { ok: true, form: { docNumber: docNumber === '' || info.numberLabel === null ? null : docNumber, expiresOn, issuedOn } };
+}
+
+/** "2026-12-01" moved by whole months, keeping the day where it exists (31 May less 3 months is 28 Feb). */
+export function addMonths(isoDate: string, months: number): string {
+  const [year, month, day] = isoDate.split('-').map(Number) as [number, number, number];
+  const first = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(day, lastDay));
+  return first.toISOString().slice(0, 10);
+}
+
+/**
+ * How old a police verification certificate is, for the review page. Older
+ * than the setting police_verification_max_age_months is flagged, not refused:
+ * the reviewer decides (D68).
+ */
+export function policeCertificateAge(
+  issuedOn: string | null,
+  maxAgeMonths: number,
+  today: string = indiaToday(),
+): { tooOld: boolean; text: string } {
+  if (issuedOn === null) return { tooOld: true, text: 'Issue date not given' };
+  let months = 0;
+  while (addMonths(issuedOn, months + 1) <= today) months += 1;
+  const age = months === 0 ? 'less than a month ago' : months === 1 ? '1 month ago' : `${months} months ago`;
+  const tooOld = issuedOn < addMonths(today, -maxAgeMonths);
+  return {
+    tooOld,
+    text: `Issued ${formatIndianDate(issuedOn)}, ${age}${tooOld ? `: older than the ${maxAgeMonths} months allowed` : ''}`,
+  };
 }
 
 /** Seat layouts a driver can choose, in words. Codes match public.seat_layouts. */

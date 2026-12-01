@@ -33,11 +33,22 @@ function upload(c: pg.ClientBase, path: string, bucket = BUCKET) {
   return c.query('insert into storage.objects (bucket_id, name) values ($1, $2) returning name', [bucket, path]);
 }
 
+/** A month ago: a fresh police certificate. */
+const RECENT = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+
+/** Adds a document as the app does, with the details each type needs (a licence's number, a certificate's issue date). */
 function addDocument(c: pg.ClientBase, driverId: string, docType: string, expiresOn: string | null = null, path = kycPath(driverId)) {
   return c.query(
-    `insert into public.driver_documents (driver_id, doc_type, storage_path, expires_on)
-     values ($1, $2, $3, $4) returning id, status`,
-    [driverId, docType, path, expiresOn],
+    `insert into public.driver_documents (driver_id, doc_type, storage_path, expires_on, doc_number, issued_on)
+     values ($1, $2, $3, $4, $5, $6) returning id, status`,
+    [
+      driverId,
+      docType,
+      path,
+      expiresOn,
+      docType === 'driving_licence' ? 'UK04 20190012345' : null,
+      docType === 'police_verification' ? RECENT : null,
+    ],
   );
 }
 
@@ -153,6 +164,43 @@ describe('uploading documents', () => {
     const err = await pgError(as(user(driver), (c) => addDocument(c, driver, 'driving_licence', '2020-01-01')));
     expect(err.code).toBe(RT001);
     expect(err.message).toBe('Driving licence has already expired. Upload the current one.');
+  });
+
+  /** Inserts one document as the driver with exactly these details, and returns the refusal, if any. */
+  function addRaw(docType: string, details: { number?: string | null; expires?: string | null; issued?: string | null }) {
+    return pgError(
+      as(user(driver), (c) =>
+        c.query(
+          `insert into public.driver_documents (driver_id, doc_type, storage_path, doc_number, expires_on, issued_on)
+           values ($1, $2, $3, $4, $5, $6)`,
+          [driver, docType, kycPath(driver), details.number ?? null, details.expires ?? null, details.issued ?? null],
+        ),
+      ),
+    ).then((e) => ({ code: e.code, message: e.message }));
+  }
+
+  it('a licence needs its number (D68)', async () => {
+    for (const number of [null, '   ']) {
+      expect(await addRaw('driving_licence', { number, expires: FUTURE })).toEqual({
+        code: RT001,
+        message: 'Enter the licence number printed on your driving licence.',
+      });
+    }
+  });
+
+  it('a police certificate needs the date it was issued, and not one in the future (D68)', async () => {
+    expect(await addRaw('police_verification', {})).toEqual({ code: RT001, message: 'Police verification needs the date it was issued.' });
+    expect(await addRaw('police_verification', { issued: '2999-01-01' })).toEqual({
+      code: RT001,
+      message: 'The issue date of the police verification cannot be in the future.',
+    });
+  });
+
+  it('keeps the age limit for police certificates as a setting, 6 months to start with', async () => {
+    const [row] = await sql<{ months: number }>('select police_verification_max_age_months as months from public.platform_settings');
+    expect(row!.months).toBe(6);
+    const err = await pgError(sql('update public.platform_settings set police_verification_max_age_months = 0'));
+    expect(err.code).toBe(ERR.checkViolation);
   });
 });
 

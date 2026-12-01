@@ -53,6 +53,8 @@ export interface TripListing {
   driver_rating_count: number;
   origin_city: string;
   dest_city: string;
+  /** The signed-in driver's own trip (D69). */
+  is_own_trip: boolean;
 }
 
 export interface TripStop {

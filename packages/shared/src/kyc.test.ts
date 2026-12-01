@@ -14,6 +14,9 @@ import {
   parseVehicleForm,
   partnerStage,
   readyToSubmit,
+  addMonths,
+  policeCertificateAge,
+  sniffKycFileType,
 } from './kyc.ts';
 
 const DRIVER = '7d1f4b55-0e47-4d8e-9a4c-3f9b8f2b1c11';
@@ -29,6 +32,7 @@ function doc(partial: Partial<KycDocument> & Pick<KycDocument, 'doc_type'>): Kyc
     storage_path: `${DRIVER}/file-${n}.jpg`,
     doc_number: null,
     expires_on: null,
+    issued_on: null,
     status: 'pending',
     review_note: null,
     created_at: `2026-11-${String(10 + n).padStart(2, '0')}T10:00:00Z`,
@@ -117,26 +121,90 @@ describe('the document form', () => {
     expect(formatIndianDate('2030-12-31')).toBe('31/12/2030');
   });
 
-  it('asks for the expiry of a licence and refuses one that has lapsed', () => {
-    expect(parseDocumentForm('driving_licence', { docNumber: '', expiresOn: '' }, TODAY)).toEqual({
+  const form = (docNumber: string, expiresOn: string, issuedOn = '') => ({ docNumber, expiresOn, issuedOn });
+
+  it('asks for the number and expiry of a licence and refuses one that has lapsed', () => {
+    expect(parseDocumentForm('driving_licence', form('', ''), TODAY)).toEqual({
       ok: false,
-      errors: { expiresOn: 'Enter the expiry date' },
+      errors: { docNumber: 'Enter the licence number', expiresOn: 'Enter the expiry date' },
     });
-    expect(parseDocumentForm('driving_licence', { docNumber: '', expiresOn: '30/11/2026' }, TODAY)).toEqual({
+    expect(parseDocumentForm('driving_licence', form('UK04 20190012345', '30/11/2026'), TODAY)).toEqual({
       ok: false,
       errors: { expiresOn: 'This has expired. Upload the current one.' },
     });
-    expect(parseDocumentForm('driving_licence', { docNumber: ' uk04 2019 0001234 ', expiresOn: '01/12/2026' }, TODAY)).toEqual({
+    expect(parseDocumentForm('driving_licence', form(' uk04 2019 0001234 ', '01/12/2026'), TODAY)).toEqual({
       ok: true,
-      form: { docNumber: 'UK04 2019 0001234', expiresOn: '2026-12-01' },
+      form: { docNumber: 'UK04 2019 0001234', expiresOn: '2026-12-01', issuedOn: null },
     });
   });
 
-  it('needs nothing typed for a photo', () => {
-    expect(parseDocumentForm('photo', { docNumber: 'ignored', expiresOn: '' }, TODAY)).toEqual({
-      ok: true,
-      form: { docNumber: null, expiresOn: null },
+  it('accepts licence numbers as printed, old and new, but not something else', () => {
+    for (const number of ['UK04 20190012345', 'DL-0420110149646', 'MH12/2008/0012345', 'UA0420090012345']) {
+      expect(parseDocumentForm('driving_licence', form(number, '01/12/2030'), TODAY).ok, number).toBe(true);
+    }
+    for (const number of ['12345678', 'UK04', 'licence']) {
+      expect(parseDocumentForm('driving_licence', form(number, '01/12/2030'), TODAY), number).toEqual({
+        ok: false,
+        errors: { docNumber: 'Enter it as printed, such as UK04 20190012345' },
+      });
+    }
+  });
+
+  it('asks when a police certificate was issued, and not in the future', () => {
+    expect(parseDocumentForm('police_verification', form('', ''), TODAY)).toEqual({
+      ok: false,
+      errors: { issuedOn: 'Enter the date it was issued' },
     });
+    expect(parseDocumentForm('police_verification', form('', '', '02/12/2026'), TODAY)).toEqual({
+      ok: false,
+      errors: { issuedOn: 'This date is in the future' },
+    });
+    expect(parseDocumentForm('police_verification', form('', '', '15/06/2026'), TODAY)).toEqual({
+      ok: true,
+      form: { docNumber: null, expiresOn: null, issuedOn: '2026-06-15' },
+    });
+  });
+
+  it('needs nothing typed for a photo, which is taken with the front camera only', () => {
+    expect(parseDocumentForm('photo', form('ignored', ''), TODAY)).toEqual({
+      ok: true,
+      form: { docNumber: null, expiresOn: null, issuedOn: null },
+    });
+    expect(Object.entries(KYC_DOCS).filter(([, info]) => info.selfie).map(([type]) => type)).toEqual(['photo']);
+  });
+});
+
+describe('police certificate age', () => {
+  it('counts whole months and flags one older than the setting', () => {
+    expect(policeCertificateAge('2026-06-01', 6, TODAY)).toEqual({ tooOld: false, text: 'Issued 01/06/2026, 6 months ago' });
+    expect(policeCertificateAge('2026-05-31', 6, TODAY)).toEqual({
+      tooOld: true,
+      text: 'Issued 31/05/2026, 6 months ago: older than the 6 months allowed',
+    });
+    expect(policeCertificateAge('2026-11-20', 6, TODAY)).toEqual({ tooOld: false, text: 'Issued 20/11/2026, less than a month ago' });
+    expect(policeCertificateAge(null, 6, TODAY)).toEqual({ tooOld: true, text: 'Issue date not given' });
+  });
+
+  it('moves dates by months without overflowing short months', () => {
+    expect(addMonths('2026-05-31', -3)).toBe('2026-02-28');
+    expect(addMonths('2026-12-01', -6)).toBe('2026-06-01');
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
+  });
+});
+
+describe('sniffKycFileType', () => {
+  const bytes = (...b: number[]) => new Uint8Array(b);
+  const text = (t: string) => Uint8Array.from(t, (c) => c.charCodeAt(0));
+  it('tells real photos and PDFs from anything else', () => {
+    expect(sniffKycFileType(bytes(0xff, 0xd8, 0xff, 0xe0, 0, 0x10))).toBe('image/jpeg');
+    expect(sniffKycFileType(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0))).toBe('image/png');
+    expect(sniffKycFileType(text('RIFF\0\0\0\0WEBPVP8 '))).toBe('image/webp');
+    expect(sniffKycFileType(text('%PDF-1.7'))).toBe('application/pdf');
+  });
+
+  it('refuses what a phone uploaded when it could not read the photo', () => {
+    expect(sniffKycFileType(text('File not found'))).toBeNull();
+    expect(sniffKycFileType(new Uint8Array())).toBeNull();
   });
 });
 

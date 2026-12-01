@@ -207,14 +207,14 @@ isOneToOne: false
                   ]
                 },"driver_documents": {
                   Row: {
-                    "created_at": string,"doc_number": string | null,"doc_type": Database["public"]['Enums']["kyc_doc_type"],"driver_id": string,"expires_on": string | null,"id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["review_status"],"storage_path": string,"vehicle_id": string | null
+                    "created_at": string,"doc_number": string | null,"doc_type": Database["public"]['Enums']["kyc_doc_type"],"driver_id": string,"expires_on": string | null,"id": string,"issued_on": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["review_status"],"storage_path": string,"vehicle_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"doc_number"?: string | null,"doc_type": Database["public"]['Enums']["kyc_doc_type"],"driver_id": string,"expires_on"?: string | null,"id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"],"storage_path": string,"vehicle_id"?: string | null
+                    "created_at"?: string,"doc_number"?: string | null,"doc_type": Database["public"]['Enums']["kyc_doc_type"],"driver_id": string,"expires_on"?: string | null,"id"?: string,"issued_on"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"],"storage_path": string,"vehicle_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"doc_number"?: string | null,"doc_type"?: Database["public"]['Enums']["kyc_doc_type"],"driver_id"?: string,"expires_on"?: string | null,"id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"],"storage_path"?: string,"vehicle_id"?: string | null
+                    "created_at"?: string,"doc_number"?: string | null,"doc_type"?: Database["public"]['Enums']["kyc_doc_type"],"driver_id"?: string,"expires_on"?: string | null,"id"?: string,"issued_on"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"],"storage_path"?: string,"vehicle_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -435,14 +435,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "booking_cutoff_minutes": number,"cancellation_fee_bps": number,"cancellation_fee_cap_paise": number,"cancellation_window_hours": number,"commission_bps": number,"complaint_response_hours": number,"gst_rate_bps": number,"id": boolean,"refund_after_booking_close": boolean,"seat_hold_minutes": number,"updated_at": string,"updated_by": string | null
+                    "booking_cutoff_minutes": number,"cancellation_fee_bps": number,"cancellation_fee_cap_paise": number,"cancellation_window_hours": number,"commission_bps": number,"complaint_response_hours": number,"gst_rate_bps": number,"id": boolean,"police_verification_max_age_months": number,"refund_after_booking_close": boolean,"seat_hold_minutes": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -633,12 +633,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "seat_layout_seats"
       referencedColumns: ["layout_id","seat_code"]
-    },{
-      foreignKeyName: "seat_layout_neighbours_layout_id_fkey"
-      columns: ["layout_id"]
-isOneToOne: false
-      referencedRelation: "seat_layouts"
-      referencedColumns: ["id"]
     }
                   ]
                 },"seat_layout_seats": {
@@ -1002,7 +996,7 @@ isOneToOne: false
                            },
 "search_trips":
 { Args: { "p_date": string,"p_from_hub_ids": (string)[],"p_passengers"?: number,"p_to_hub_ids": (string)[] }; Returns: {
-              "booking_closes_at": string,"compare_at_fare_paise": number,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"drop_at": string,"drop_hub_name": string,"drop_stop_id": string,"has_ac": boolean,"is_return_deal": boolean,"layout_code": string,"max_price_paise": number,"min_price_paise": number,"pickup_at": string,"pickup_hub_name": string,"pickup_stop_id": string,"seats_left": number,"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
+              "booking_closes_at": string,"compare_at_fare_paise": number,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"drop_at": string,"drop_hub_name": string,"drop_stop_id": string,"has_ac": boolean,"is_own_trip": boolean,"is_return_deal": boolean,"layout_code": string,"max_price_paise": number,"min_price_paise": number,"pickup_at": string,"pickup_hub_name": string,"pickup_stop_id": string,"seats_left": number,"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
             }[]
                            },
 "send_sms_without_provider":
@@ -1010,7 +1004,7 @@ isOneToOne: false
                            },
 "trip_listing":
 { Args: { "p_trip_id": string }; Returns: {
-              "booking_closes_at": string,"compare_at_fare_paise": number,"departure_at": string,"dest_city": string,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"has_ac": boolean,"is_return_deal": boolean,"layout_code": string,"notes": string,"origin_city": string,"registration_number": string,"status": Database["public"]['Enums']["trip_status"],"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
+              "booking_closes_at": string,"compare_at_fare_paise": number,"departure_at": string,"dest_city": string,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"has_ac": boolean,"is_own_trip": boolean,"is_return_deal": boolean,"layout_code": string,"notes": string,"origin_city": string,"registration_number": string,"status": Database["public"]['Enums']["trip_status"],"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
             }[]
                            },
 "trip_seat_map":

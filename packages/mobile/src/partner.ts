@@ -20,6 +20,7 @@ import {
   type VehicleStatus,
   kycFilePath,
   platformSettingsFromRow,
+  sniffKycFileType,
 } from '@routo/shared';
 import type { RoutoClient } from './auth.ts';
 
@@ -51,7 +52,7 @@ export interface PartnerData {
   vehicles: VehicleRecord[];
 }
 
-const DOCUMENT_COLUMNS = 'id, doc_type, vehicle_id, storage_path, doc_number, expires_on, status, review_note, created_at';
+const DOCUMENT_COLUMNS = 'id, doc_type, vehicle_id, storage_path, doc_number, expires_on, issued_on, status, review_note, created_at';
 
 /** Everything the KYC and vehicle screens show, in one go. */
 export async function fetchPartnerData(client: RoutoClient, userId: string): Promise<PartnerData> {
@@ -117,6 +118,18 @@ export async function submitKyc(client: RoutoClient, userId: string): Promise<vo
   if (error) throw error;
 }
 
+/**
+ * The file to upload is not a readable photo or PDF. Carries SQLSTATE-style
+ * code RT001, so friendlyError() shows its message as it is.
+ */
+export class KycFileError extends Error {
+  readonly code = 'RT001';
+  constructor() {
+    super('That photo could not be read. Take it again.');
+    this.name = 'KycFileError';
+  }
+}
+
 export interface KycUpload {
   userId: string;
   docType: KycDocType;
@@ -131,9 +144,12 @@ export interface KycUpload {
 /**
  * Uploads the file to the driver's folder, then records it as a document
  * waiting for review. If recording fails, the file is removed again so
- * nothing is left behind.
+ * nothing is left behind. Refuses a file whose bytes are not the photo or PDF
+ * it claims to be, before anything is sent: Storage checks only the label.
  */
 export async function uploadKycDocument(client: RoutoClient, upload: KycUpload): Promise<KycDocument> {
+  const bytes = upload.file.body instanceof Uint8Array ? upload.file.body : new Uint8Array(upload.file.body);
+  if (sniffKycFileType(bytes) !== upload.file.contentType) throw new KycFileError();
   const path = kycFilePath(upload.userId, upload.fileId, upload.file.contentType);
   const stored = await client.storage
     .from(KYC_BUCKET)
@@ -149,6 +165,7 @@ export async function uploadKycDocument(client: RoutoClient, upload: KycUpload):
       storage_path: path,
       doc_number: upload.form.docNumber,
       expires_on: upload.form.expiresOn,
+      issued_on: upload.form.issuedOn,
     })
     .select(DOCUMENT_COLUMNS)
     .single();

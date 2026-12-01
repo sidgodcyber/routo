@@ -131,7 +131,7 @@ function RideCard({ ride, onPress }: { ride: RideResult; onPress: () => void }) 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${indiaTime(pickup)} from ${ride.pickup_hub_name}, arriving ${indiaTime(drop)} at ${ride.drop_hub_name}, ${price}, ${seatsLeftLabel(ride.seats_left)}`}
+      accessibilityLabel={`${ride.is_own_trip ? 'Your trip. ' : ''}${indiaTime(pickup)} from ${ride.pickup_hub_name}, arriving ${indiaTime(drop)} at ${ride.drop_hub_name}, ${price}, ${seatsLeftLabel(ride.seats_left)}`}
       style={({ pressed }) => pressed && styles.pressed}
     >
       <Card>
@@ -146,7 +146,11 @@ function RideCard({ ride, onPress }: { ride: RideResult; onPress: () => void }) 
           </View>
           <View style={styles.right}>
             <AppText variant="heading">{price}</AppText>
-            <StatusBadge label={seatsLeftLabel(ride.seats_left)} tone={ride.seats_left <= 2 ? 'waiting' : 'good'} />
+            {ride.is_own_trip ? (
+              <StatusBadge label="Your trip" tone="neutral" />
+            ) : (
+              <StatusBadge label={seatsLeftLabel(ride.seats_left)} tone={ride.seats_left <= 2 ? 'waiting' : 'good'} />
+            )}
           </View>
         </View>
         <View>

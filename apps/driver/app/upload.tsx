@@ -31,6 +31,7 @@ function UploadForm({ docType, vehicleId }: { docType: KycDocType; vehicleId: st
   const [pickError, setPickError] = useState<string | null>(null);
   const [docNumber, setDocNumber] = useState('');
   const [expiresOn, setExpiresOn] = useState('');
+  const [issuedOn, setIssuedOn] = useState('');
   const [errors, setErrors] = useState<DocumentFormErrors>({});
 
   const pickWith = (pick: () => Promise<PickResult>) => () => {
@@ -44,10 +45,10 @@ function UploadForm({ docType, vehicleId }: { docType: KycDocType; vehicleId: st
   const onSave = () => {
     if (userId === null) return;
     if (photo === null) {
-      setPickError('Take a photo or choose one first.');
+      setPickError(info.selfie ? 'Take your photo first.' : 'Take a photo or choose one first.');
       return;
     }
-    const parsed = parseDocumentForm(docType, { docNumber, expiresOn });
+    const parsed = parseDocumentForm(docType, { docNumber, expiresOn, issuedOn });
     if (!parsed.ok) {
       setErrors(parsed.errors);
       return;
@@ -86,23 +87,36 @@ function UploadForm({ docType, vehicleId }: { docType: KycDocType; vehicleId: st
         <Button
           label={photo === null ? 'Take a photo' : 'Take it again'}
           variant={photo === null ? 'primary' : 'secondary'}
-          onPress={pickWith(() => takePhoto(docType === 'photo'))}
+          onPress={pickWith(() => takePhoto(info.selfie))}
           disabled={save.busy}
         />
-        <Button label="Choose from your phone" variant="secondary" onPress={pickWith(choosePhoto)} disabled={save.busy} />
+        {/* Your photo is taken there and then with the front camera, never picked from the gallery (D68). */}
+        {!info.selfie && <Button label="Choose from your phone" variant="secondary" onPress={pickWith(choosePhoto)} disabled={save.busy} />}
         <ErrorBanner message={pickError} />
       </Card>
 
-      {(info.numberLabel !== null || info.needsExpiry) && (
+      {(info.numberLabel !== null || info.needsExpiry || info.needsIssueDate) && (
         <Card>
           {info.numberLabel !== null && (
             <TextField
-              label={`${info.numberLabel} (optional)`}
+              label={info.numberRequired ? info.numberLabel : `${info.numberLabel} (optional)`}
               value={docNumber}
               onChangeText={setDocNumber}
               autoCapitalize="characters"
               maxLength={40}
               error={errors.docNumber}
+            />
+          )}
+          {info.needsIssueDate && (
+            <TextField
+              label="Issued on"
+              value={issuedOn}
+              onChangeText={setIssuedOn}
+              placeholder="DD/MM/YYYY"
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+              error={errors.issuedOn}
+              hint="The date printed on the certificate."
             />
           )}
           {info.needsExpiry && (

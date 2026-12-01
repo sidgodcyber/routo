@@ -2,8 +2,14 @@
  * Getting a document photo from the camera or the phone's gallery, ready to
  * upload. Photos are re-encoded as JPEG at a moderate quality, which keeps
  * them readable and well under the 10 MB the bucket accepts.
+ *
+ * The file is read with expo-file-system, not fetch(): on a phone, fetch() of
+ * the picker's local file answered "File not found", and those 14 bytes were
+ * uploaded as the photo (D68). Whatever is read is checked to really be a
+ * photo before it is offered for upload.
  */
-import { KYC_FILE_TYPES, KYC_MAX_FILE_BYTES, type KycFileType } from '@routo/shared';
+import { KYC_MAX_FILE_BYTES, type KycFileType, sniffKycFileType } from '@routo/shared';
+import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 
 export interface PickedPhoto {
@@ -21,36 +27,39 @@ const OPTIONS: ImagePicker.ImagePickerOptions = {
   exif: false,
 };
 
-function isKycFileType(value: string | undefined): value is KycFileType {
-  return value !== undefined && value in KYC_FILE_TYPES;
-}
+const TOO_LARGE = 'That photo is too large. Take it again, or choose a smaller one.';
+const UNREADABLE = 'That photo could not be read. Take it again.';
 
 async function toPicked(result: ImagePicker.ImagePickerResult): Promise<PickResult> {
   // Cancelled: nothing to say.
   if (result.canceled) return { ok: false, message: null };
   const asset = result.assets[0];
   if (asset === undefined) return { ok: false, message: null };
+  if (asset.fileSize !== undefined && asset.fileSize > KYC_MAX_FILE_BYTES) return { ok: false, message: TOO_LARGE };
 
-  const contentType = isKycFileType(asset.mimeType) ? asset.mimeType : /\.png$/i.test(asset.uri) ? 'image/png' : 'image/jpeg';
-  if (asset.fileSize !== undefined && asset.fileSize > KYC_MAX_FILE_BYTES) {
-    return { ok: false, message: 'That photo is too large. Take it again, or choose a smaller one.' };
-  }
+  let body: ArrayBuffer;
   try {
-    const body = await (await fetch(asset.uri)).arrayBuffer();
-    if (body.byteLength > KYC_MAX_FILE_BYTES) {
-      return { ok: false, message: 'That photo is too large. Take it again, or choose a smaller one.' };
-    }
-    return { ok: true, photo: { uri: asset.uri, body, contentType } };
+    body = await new File(asset.uri).arrayBuffer();
   } catch {
-    return { ok: false, message: 'Could not read that photo. Try again.' };
+    return { ok: false, message: UNREADABLE };
   }
+  if (body.byteLength > KYC_MAX_FILE_BYTES) return { ok: false, message: TOO_LARGE };
+  // The bytes decide the type: a JPEG labelled PNG, or something that is no photo at all, is caught here.
+  const contentType = sniffKycFileType(new Uint8Array(body));
+  if (contentType === null) return { ok: false, message: UNREADABLE };
+  return { ok: true, photo: { uri: asset.uri, body, contentType } };
 }
 
 /** Front camera for the driver's own photo, back camera for papers. */
 export async function takePhoto(selfie: boolean): Promise<PickResult> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) {
-    return { ok: false, message: 'Routo Partner needs the camera for this. Allow it in your phone\'s settings, or choose a photo instead.' };
+    return {
+      ok: false,
+      message: selfie
+        ? 'Routo Partner needs the camera to take your photo. Allow it in your phone\'s settings.'
+        : 'Routo Partner needs the camera for this. Allow it in your phone\'s settings, or choose a photo instead.',
+    };
   }
   return toPicked(
     await ImagePicker.launchCameraAsync({

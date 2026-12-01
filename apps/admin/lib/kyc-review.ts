@@ -20,7 +20,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type AdminClient = SupabaseClient<Database>;
 
-const DOCUMENT_COLUMNS = 'id, doc_type, vehicle_id, storage_path, doc_number, expires_on, status, review_note, created_at';
+const DOCUMENT_COLUMNS = 'id, doc_type, vehicle_id, storage_path, doc_number, expires_on, issued_on, status, review_note, created_at';
 
 export interface QueueDriver {
   userId: string;
@@ -378,19 +378,19 @@ export interface RecentDecision {
   note: string | null;
 }
 
-/** The latest decisions on drivers and vehicles, so a reviewer sees what colleagues just did. */
-export async function fetchRecentDecisions(client: AdminClient, limit = 6): Promise<RecentDecision[]> {
+/** How old a police certificate may be before the review page flags it (D68). */
+export async function fetchPoliceMaxAgeMonths(client: AdminClient): Promise<number> {
+  const { data, error } = await client.from('platform_settings').select('police_verification_max_age_months').single();
+  if (error) throw error;
+  return data.police_verification_max_age_months;
+}
+
+/** The latest decisions on drivers, or on vehicles, so a reviewer sees what colleagues just did. */
+export async function fetchRecentDecisions(client: AdminClient, kind: RecentDecision['kind'], limit = 6): Promise<RecentDecision[]> {
   const { data, error } = await client
     .from('audit_log')
     .select('action, entity_id, created_at, review_notes(note)')
-    .in('action', [
-      'kyc.driver.approved',
-      'kyc.driver.rejected',
-      'kyc.driver.suspended',
-      'kyc.vehicle.approved',
-      'kyc.vehicle.rejected',
-      'kyc.vehicle.suspended',
-    ])
+    .in('action', [`kyc.${kind}.approved`, `kyc.${kind}.rejected`, `kyc.${kind}.suspended`])
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw error;

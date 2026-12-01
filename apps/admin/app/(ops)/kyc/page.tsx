@@ -25,7 +25,8 @@ export default async function ReviewQueue({ searchParams }: { searchParams: Prom
   const { client } = await requireAdmin();
   const { tab: rawTab } = await searchParams;
   const tab: Tab = rawTab === 'vehicles' ? 'vehicles' : 'drivers';
-  const [queue, recent] = await Promise.all([fetchReviewQueue(client), fetchRecentDecisions(client)]);
+  // "Decided recently" follows the tab: driver decisions beside drivers, vehicle decisions beside vehicles.
+  const [queue, recent] = await Promise.all([fetchReviewQueue(client), fetchRecentDecisions(client, tab === 'drivers' ? 'driver' : 'vehicle')]);
   const now = new Date();
 
   const oldest = [
@@ -62,7 +63,7 @@ export default async function ReviewQueue({ searchParams }: { searchParams: Prom
         <section aria-label={tab === 'drivers' ? 'Drivers waiting' : 'Vehicles waiting'}>
           {tab === 'drivers' ? <DriverTable rows={queue.drivers} now={now} /> : <VehicleTable rows={queue.vehicles} now={now} />}
         </section>
-        <Recent rows={recent} />
+        <Recent rows={recent} kind={tab} />
       </div>
     </>
   );
@@ -192,12 +193,12 @@ const DECISION_PILL: Record<RecentDecision['decision'], { label: string; classNa
 };
 
 /** What colleagues decided last, so two reviewers do not wonder whether something was done. */
-function Recent({ rows }: { rows: RecentDecision[] }) {
+function Recent({ rows, kind }: { rows: RecentDecision[]; kind: Tab }) {
   return (
     <section className="recent" aria-labelledby="recent-heading">
       <h2 id="recent-heading">Decided recently</h2>
       {rows.length === 0 ? (
-        <p className="empty-frame">No decisions yet.</p>
+        <p className="empty-frame">{kind === 'drivers' ? 'No driver decisions yet.' : 'No vehicle decisions yet.'}</p>
       ) : (
         <ol>
           {rows.map((r) => {

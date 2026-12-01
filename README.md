@@ -168,7 +168,7 @@ What to expect:
 - **Routo** (Phase 4): Home searches by from, to, day and passengers. Results can be sorted and filtered by pickup time, AC and return deals. A trip shows where to get on and off and the seat map; choosing seats and giving each passenger's name holds them for 8 minutes, with a countdown. Payment comes in Phase 5, so for now a hold can only run out or be let go. My Rides lists holds and bookings; Messages is a placeholder.
 - **Routo Partner** (Phase 3), with the same number:
   1. "Become a Routo Partner", then **Start verification**.
-  2. The Trips tab says what to do next. Upload the driving licence, police verification and your photo (camera or gallery; any photo works for a try), then **Send for review**.
+  2. The Trips tab says what to do next. Upload the driving licence (with its number and expiry), the police verification (with the date it was issued) and your photo (front camera only), then **Send for review**. Any picture works for a try.
   3. Add a vehicle while you wait: registration number, seats, and photos of its RC, permit and insurance.
   4. Approve the driver and the vehicle in the admin dashboard (next section).
   5. Back in the app, **Create a trip**: route, vehicle, day and time, pickups and drops, seat price, and optional front-seat and third-row prices. Before you publish, it shows each stop's time and what you earn per seat. **Save as draft** keeps it hidden from passengers.

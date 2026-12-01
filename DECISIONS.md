@@ -147,7 +147,7 @@ Entries marked **Confirm** are ones I'd like you to look at before the phase tha
 - A hold that has lapsed frees its seats at once: search and the seat map count only paid bookings and holds still in time. The next hold on that trip marks it expired; `release_expired_holds()` is there for a scheduled job in Phase 5. Until that job runs, a lapsed hold still counts for the Phase 1 rule that locks a trip's time and prices once seats are held (D12). No screen edits a published trip yet, so nothing notices; Phase 5 runs the job every minute.
 - One hold per passenger per trip: choosing again replaces the earlier hold. A passenger can let a hold go (`release_hold()`); it is then shown as "Seats released", not as a cancelled booking.
 - Names and genders are asked before the hold, not after, because the women-only rule (D65) depends on who sits where, and the manifest (rule 4) needs a name per seat. The first seat starts with the account holder's own details.
-- Search finds trips by the Indian date of the passenger's pickup, which can differ from the trip's first stop. A driver does not see their own trips in search and cannot hold seats on them. The seat map is read again every 10 seconds while open, so seats others take turn grey.
+- Search finds trips by the Indian date of the passenger's pickup, which can differ from the trip's first stop. A driver sees their own trips in search, labelled "Your trip" (D69), and cannot hold seats on them. The seat map is read again every 10 seconds while open, so seats others take turn grey.
 
 **D65. "Women passengers only next to me" uses a list of which seats are side by side.** Seat codes cannot tell: 2A and 2C of a captain-seat SUV have an aisle between them, while 3A and 3C of a bench SUV sit together. `seat_layout_neighbours` lists the pairs for each layout. A woman who asks for it is refused a seat beside anyone who is not a woman, and nobody but a woman can take a seat beside her; the seat map marks those seats "Women". It applies between different bookings only: a woman may sit beside the people she books with. It ends when her hold lapses or is released. *Agreed 1 Dec:* the front seat counts as having no neighbour, because the person beside it is the driver, who is not a passenger. The seat map labels it "Next to the driver", and so does the passenger form, so passengers know before choosing it.
 
@@ -158,6 +158,17 @@ Entries marked **Confirm** are ones I'd like you to look at before the phase tha
 - An account can hold at most a set number of seats across all trips at the same time: a new setting, `max_held_seats_per_account`, default 6. A hold that would go over it is refused with a reason.
 - The dashboard shows accounts that do this often.
 Until Phase 5, the only limits are one hold per passenger per trip (D64) and six seats per hold.
+
+## From the first phone test (1 Dec)
+
+**D68. KYC photos are read with `expo-file-system` and checked before upload; documents ask for more.**
+- *The bug:* every document uploaded from a phone was the 14 bytes of text `File not found`, labelled as a JPEG. Routo Partner read the picked photo with `fetch()` of its local file address, which in Expo Go answered "File not found", and the answer was not checked. Storage accepted it because it checks only the type a file claims to be. Photos are now read with `expo-file-system`, and both the app and `uploadKycDocument()` check the first bytes of the file (`sniffKycFileType()`). Anything that is not a real JPEG, PNG, WebP or PDF is refused with "That photo could not be read. Take it again." before it reaches Storage. The end-to-end test now uploads a real image and checks that every link the review page shows returns that image.
+- *The review page* shows "Couldn't load this document" with **Try again** (which reloads the page and makes fresh links) instead of the browser's broken-image icon, and tells the reviewer to reject a file that still fails.
+- *Your photo* is taken there and then with the front camera; the gallery is not offered for it. The server cannot tell how a photo was taken, so the reviewer still compares it with the licence. Some Android phones open the back camera even when asked for the front one.
+- *The driving licence number is required*, in the app (which also checks it looks like a licence number: two letters, then 8 to 20 letters and digits, spaces and dashes allowed) and in the database.
+- *Police verification asks for the date it was issued*, required and not in the future, in the app and in the database. The review page shows its age and flags a certificate older than `platform_settings.police_verification_max_age_months` (6 to start with) with "Check the date". It is flagged, not refused: the reviewer decides.
+
+**D69. Drivers see their own trips in Routo's search, labelled "Your trip".** Hiding them looked like "No rides" to a driver checking their listing. The result is labelled "Your trip", the trip shows its seat map as passengers see it but nothing can be chosen, and a note says "You can't book seats on your own trip." `hold_seats()` still refuses such a hold.
 
 ## Tooling
 

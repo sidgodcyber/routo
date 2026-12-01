@@ -1,6 +1,7 @@
-import { type ChecklistItem, KYC_DOCS } from '@routo/shared';
+import { type ChecklistItem, DEFAULT_PLATFORM_SETTINGS, KYC_DOCS, policeCertificateAge } from '@routo/shared';
 import { reviewDocumentAction } from '../app/(ops)/kyc/actions.ts';
 import { dateTime, validity } from '../lib/format.ts';
+import { DocumentImage } from './document-image.tsx';
 import { ReviewButtons } from './review-forms.tsx';
 
 const STATE_PILL: Record<ChecklistItem['state'], { label: string; className: string }> = {
@@ -20,17 +21,21 @@ export function DocumentCard({
   item,
   url,
   earlier,
+  policeMaxAgeMonths = DEFAULT_PLATFORM_SETTINGS.policeVerificationMaxAgeMonths,
 }: {
   item: ChecklistItem;
   /** A link that works for a few minutes, or undefined when there is no file. */
   url: string | undefined;
   earlier: number;
+  /** platform_settings.police_verification_max_age_months (D68); only police certificates use it. */
+  policeMaxAgeMonths?: number;
 }) {
   const info = KYC_DOCS[item.docType];
   const doc = item.document;
   const pill = STATE_PILL[item.state];
   const valid = validity(doc?.expires_on ?? null);
   const isPdf = doc?.storage_path.endsWith('.pdf') ?? false;
+  const age = doc !== null && info.needsIssueDate ? policeCertificateAge(doc.issued_on, policeMaxAgeMonths) : null;
 
   return (
     <article className="doc" aria-labelledby={`doc-${item.docType}`}>
@@ -43,10 +48,7 @@ export function DocumentCard({
           Open the PDF in a new tab
         </a>
       ) : (
-        <a className="doc-picture" href={url} target="_blank" rel="noreferrer noopener" title="Open full size">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not a static asset */}
-          <img src={url} alt={`${info.label} uploaded by the driver`} />
-        </a>
+        <DocumentImage url={url} alt={`${info.label} uploaded by the driver`} />
       )}
       <div className="doc-body">
         <div className="doc-head">
@@ -62,6 +64,12 @@ export function DocumentCard({
               </div>
             )}
             {valid !== null && <div className={valid.soon ? 'soon' : undefined}>{valid.text}</div>}
+            {age !== null && (
+              <div className={age.tooOld ? 'soon' : undefined}>
+                {age.text}
+                {age.tooOld && <span className="pill warn">Check the date</span>}
+              </div>
+            )}
             <div className="muted">
               Uploaded {dateTime(doc.created_at)}
               {earlier > 0 && ` · ${earlier} earlier ${earlier === 1 ? 'upload' : 'uploads'}`}

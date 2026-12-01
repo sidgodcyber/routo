@@ -13,6 +13,7 @@
  */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -46,7 +47,7 @@ import { partnerStep } from '../packages/shared/src/app-gate.ts';
 import { toStoredPhone } from '../packages/shared/src/auth.ts';
 import type { Database } from '../packages/shared/src/database.types.ts';
 import { addDays, indiaToday } from '../packages/shared/src/india-time.ts';
-import { KYC_BUCKET, kycChecklist, newKycFileId, partnerStage, readyToSubmit } from '../packages/shared/src/kyc.ts';
+import { KYC_BUCKET, kycChecklist, newKycFileId, partnerStage, readyToSubmit, sniffKycFileType } from '../packages/shared/src/kyc.ts';
 import { parseTripForm } from '../packages/shared/src/trip-form.ts';
 import { run as runStaffScript } from '../scripts/lib/staff-user.mjs';
 import { authUsers, localStack } from './support/local-stack.ts';
@@ -63,8 +64,34 @@ const driver: RoutoClient = createClient<Database>(stack.url, stack.anonKey, noS
 const admin: AdminClient = createClient<Database>(stack.url, stack.anonKey, noSession);
 const visitor = createClient<Database>(stack.url, stack.anonKey, noSession);
 
-/** A few bytes are enough: Storage checks the declared type and the size, not the picture. */
-const PHOTO = new TextEncoder().encode('\xff\xd8\xff\xe0 not really a JPEG, but labelled as one');
+/** A real image: a 2 by 2 PNG, built here so the test needs no file on disk. */
+function tinyPng(): Uint8Array {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(2, 0); // width
+  header.writeUInt32BE(2, 4); // height
+  header.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+  // Two rows, each a filter byte and two teal pixels.
+  const pixels = Buffer.from([0, 20, 163, 139, 20, 163, 139, 0, 11, 77, 63, 11, 77, 63]);
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk('IHDR', header),
+      chunk('IDAT', deflateSync(pixels)),
+      chunk('IEND', Buffer.alloc(0)),
+    ]),
+  );
+}
+const PHOTO = tinyPng();
+/** What a phone uploaded when it could not read the photo it had just taken (D68). */
+const NOT_A_PHOTO = new TextEncoder().encode('File not found');
 
 let driverId: string;
 /** The audit log keeps earlier runs' entries; this run looks only at its own. */
@@ -119,8 +146,12 @@ async function upload(docType: 'driving_licence' | 'police_verification' | 'phot
     docType,
     vehicleId,
     fileId: newKycFileId(),
-    file: { body: PHOTO, contentType: 'image/jpeg' },
-    form: { docNumber: null, expiresOn: needsExpiry ? NEXT_YEAR : null },
+    file: { body: PHOTO, contentType: 'image/png' },
+    form: {
+      docNumber: docType === 'driving_licence' ? 'UK04 20190012345' : null,
+      expiresOn: needsExpiry ? NEXT_YEAR : null,
+      issuedOn: docType === 'police_verification' ? addDays(indiaToday(), -30) : null,
+    },
   });
 }
 
@@ -177,15 +208,23 @@ describe('a driver gets verified', () => {
   });
 
   it('cannot upload a file type the bucket does not take', async () => {
+    const gif = new TextEncoder().encode('GIF89a');
+    const { error } = await driver.storage.from(KYC_BUCKET).upload(`${driverId}/${newKycFileId()}.jpg`, gif, { contentType: 'image/gif' });
+    expect(friendlyError(error)).toBe('Upload a photo (JPEG or PNG) or a PDF.');
+  });
+
+  it('refuses to upload something that is not a photo, before it reaches Storage (D68)', async () => {
+    const before = (await driver.storage.from(KYC_BUCKET).list(driverId)).data?.length;
     const error = await uploadKycDocument(driver, {
       userId: driverId,
       docType: 'photo',
       vehicleId: null,
       fileId: newKycFileId(),
-      file: { body: PHOTO, contentType: 'image/gif' as 'image/jpeg' },
-      form: { docNumber: null, expiresOn: null },
+      file: { body: NOT_A_PHOTO, contentType: 'image/jpeg' },
+      form: { docNumber: null, expiresOn: null, issuedOn: null },
     }).catch((e: unknown) => e);
-    expect(friendlyError(error)).toBe('Upload a photo (JPEG or PNG) or a PDF.');
+    expect(friendlyError(error)).toBe('That photo could not be read. Take it again.');
+    expect((await driver.storage.from(KYC_BUCKET).list(driverId)).data?.length).toBe(before);
   });
 
   it('appears in the admin\'s queue, with files the admin can open', async () => {
@@ -196,10 +235,19 @@ describe('a driver gets verified', () => {
     expect(review?.phone).toBe(toStoredPhone(DRIVER_NUMBER));
     expect(review?.documents).toHaveLength(3);
 
-    const urls = await signedFileUrls(admin, review!.documents.map((d) => d.storage_path));
-    const response = await fetch(urls.get(review!.documents[0]!.storage_path)!);
-    expect(response.status).toBe(200);
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PHOTO);
+    // Exactly the links the review page puts in its <img> tags: one per document in the checklist.
+    const checklist = kycChecklist(review!.documents);
+    const paths = checklist.flatMap((i) => (i.document === null ? [] : [i.document.storage_path]));
+    expect(paths).toHaveLength(3);
+    const urls = await signedFileUrls(admin, paths);
+    for (const path of paths) {
+      const response = await fetch(urls.get(path)!);
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get('content-type'), path).toBe('image/png');
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect(sniffKycFileType(bytes), path).toBe('image/png');
+      expect(bytes, path).toEqual(PHOTO);
+    }
   });
 
   it('cannot be approved before the documents are', async () => {

@@ -22,11 +22,14 @@ export function SeatMap({
   chosen,
   onTapSeat,
   formatPrice,
+  readOnly = false,
 }: {
   seats: readonly MapSeat[];
   chosen: readonly string[];
   onTapSeat: (seat: MapSeat) => void;
   formatPrice: (paise: number) => string;
+  /** Shown but not choosable, such as on the driver's own trip. */
+  readOnly?: boolean;
 }) {
   const grid = seatGrid(seats);
   return (
@@ -38,7 +41,14 @@ export function SeatMap({
         {grid.map((row, r) => (
           <View key={r} style={styles.seatRow}>
             {row.map((cell, c) => (
-              <Cell key={c} cell={cell} chosen={cell.kind === 'seat' && chosen.includes(cell.seat.seat_id)} onTapSeat={onTapSeat} formatPrice={formatPrice} />
+              <Cell
+                key={c}
+                cell={cell}
+                chosen={cell.kind === 'seat' && chosen.includes(cell.seat.seat_id)}
+                onTapSeat={onTapSeat}
+                formatPrice={formatPrice}
+                readOnly={readOnly}
+              />
             ))}
           </View>
         ))}
@@ -53,11 +63,13 @@ function Cell({
   chosen,
   onTapSeat,
   formatPrice,
+  readOnly,
 }: {
   cell: SeatCell;
   chosen: boolean;
   onTapSeat: (seat: MapSeat) => void;
   formatPrice: (paise: number) => string;
+  readOnly: boolean;
 }) {
   if (cell.kind === 'empty') return <View style={styles.seatSpace} />;
   if (cell.kind === 'driver') {
@@ -73,8 +85,9 @@ function Cell({
   return (
     <Pressable
       onPress={() => onTapSeat(seat)}
+      disabled={readOnly}
       accessibilityRole="button"
-      accessibilityState={{ selected: chosen, disabled: !open }}
+      accessibilityState={{ selected: chosen, disabled: !open || readOnly }}
       accessibilityLabel={seatDescription(seat, chosen, price)}
       style={({ pressed }) => [
         styles.seat,

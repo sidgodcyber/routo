@@ -110,6 +110,8 @@ export interface RideResult {
   driver_name: string;
   driver_rating: number | null;
   driver_rating_count: number;
+  /** The signed-in driver's own trip: shown so they see their listing, but not bookable (D69). */
+  is_own_trip: boolean;
 }
 
 export type TimeOfDay = 'early' | 'morning' | 'afternoon' | 'evening';

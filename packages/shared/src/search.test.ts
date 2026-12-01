@@ -87,6 +87,7 @@ function ride(overrides: Partial<RideResult>): RideResult {
     driver_name: 'Mohan',
     driver_rating: null,
     driver_rating_count: 0,
+    is_own_trip: false,
     ...overrides,
   };
 }

@@ -68,6 +68,7 @@ describe('platform settings', () => {
       cancellation_fee_cap_paise: 10000,
       refund_after_booking_close: false,
       complaint_response_hours: 48,
+      police_verification_max_age_months: 6,
       updated_at: '2026-11-17T00:00:00Z',
       updated_by: null,
     };

@@ -85,7 +85,19 @@ export default function Trip() {
             <AppText>{listing.notes}</AppText>
           </Card>
         )}
-        {closed ? (
+        {listing.is_own_trip ? (
+          // A driver sees their own listing as passengers do, but cannot book it (D69).
+          <>
+            <Card>
+              <AppText variant="label">Your trip</AppText>
+              <AppText>You can't book seats on your own trip.</AppText>
+            </Card>
+            <Card>
+              <AppText variant="heading">Seats as passengers see them</AppText>
+              <SeatMap seats={seats} chosen={[]} onTapSeat={() => {}} formatPrice={formatINR} readOnly />
+            </Card>
+          </>
+        ) : closed ? (
           <Card>
             <AppText>Bookings for this trip have closed.</AppText>
           </Card>
