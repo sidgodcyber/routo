@@ -21,6 +21,7 @@ import {
   decideDriver,
   decideVehicle,
   fetchDriverReview,
+  fetchHistory,
   fetchReviewQueue,
   fetchVehicleReview,
   reviewDocument,
@@ -267,6 +268,23 @@ describe('the driver adds a vehicle and lists trips', () => {
     expect(queue.vehicles.map((v) => v.id)).toContain(vehicleId);
 
     const review = await fetchVehicleReview(admin, vehicleId);
+
+    // A reason reaches the history, but the append-only audit log keeps only
+    // the status: the reason sits where a deletion request can erase it (D62).
+    const rc = review!.documents.find((d) => d.doc_type === 'vehicle_rc')!;
+    await reviewDocument(admin, rc.id, { decision: 'rejected', note: 'RC photo is blurred' });
+    const history = await fetchHistory(admin, { entity: 'vehicles', id: vehicleId, driverId }, review!.documents);
+    expect(history[0]).toMatchObject({ what: 'RC rejected', who: 'Routo staff', note: 'RC photo is blurred' });
+    const { data: entry } = await admin
+      .from('audit_log')
+      .select('after')
+      .eq('entity_id', rc.id)
+      .gte('created_at', startedAt)
+      .order('id', { ascending: false })
+      .limit(1)
+      .single();
+    expect(entry?.after).toEqual({ status: 'rejected' });
+
     for (const doc of review!.documents) await reviewDocument(admin, doc.id, { decision: 'approved' });
     await decideVehicle(admin, vehicleId, { decision: 'approved' });
 

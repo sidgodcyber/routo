@@ -325,7 +325,8 @@ const HISTORY_WORDS: Record<string, string> = {
 
 /**
  * Every review step for a driver or a vehicle and its documents, newest first,
- * from audit_log, which the database writes on each change (D54).
+ * from audit_log, which the database writes on each change (D54). Reasons are
+ * kept apart in review_notes, so a deletion request can erase them (D62).
  */
 export async function fetchHistory(
   client: AdminClient,
@@ -340,21 +341,20 @@ export async function fetchHistory(
       : `and(entity.eq.${subject.entity},entity_id.eq.${subject.id}),and(entity.eq.driver_documents,entity_id.in.(${ids.join(',')}))`;
   const { data, error } = await client
     .from('audit_log')
-    .select('actor_id, action, entity_id, after, created_at')
+    .select('actor_id, action, entity_id, created_at, review_notes(note)')
     .or(filter)
     .order('created_at', { ascending: false })
     .limit(20);
   if (error) throw error;
 
   return data.map((row) => {
-    const after = (row.after ?? {}) as { note?: string };
     const docType = row.entity_id === null ? undefined : docLabel.get(row.entity_id);
     const words = HISTORY_WORDS[row.action] ?? row.action;
     return {
       at: row.created_at,
       who: row.actor_id === null ? 'System' : row.actor_id === subject.driverId ? 'Driver' : 'Routo staff',
       what: docType === undefined ? words : `${DOC_LABEL[docType]} ${words}`,
-      note: after.note ?? null,
+      note: row.review_notes?.note ?? null,
     };
   });
 }
@@ -382,7 +382,7 @@ export interface RecentDecision {
 export async function fetchRecentDecisions(client: AdminClient, limit = 6): Promise<RecentDecision[]> {
   const { data, error } = await client
     .from('audit_log')
-    .select('action, entity_id, after, created_at')
+    .select('action, entity_id, created_at, review_notes(note)')
     .in('action', [
       'kyc.driver.approved',
       'kyc.driver.rejected',
@@ -412,6 +412,6 @@ export async function fetchRecentDecisions(client: AdminClient, limit = 6): Prom
     const name = r.entity_id === null ? undefined : names.get(r.entity_id);
     if (name === undefined || r.entity_id === null) return [];
     const [, kind, decision] = r.action.split('.') as [string, 'driver' | 'vehicle', RecentDecision['decision']];
-    return [{ at: r.created_at, kind, id: r.entity_id, name, decision, note: ((r.after ?? {}) as { note?: string }).note ?? null }];
+    return [{ at: r.created_at, kind, id: r.entity_id, name, decision, note: r.review_notes?.note ?? null }];
   });
 }

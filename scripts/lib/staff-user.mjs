@@ -226,7 +226,8 @@ export async function ensureStaffUser(target, options, io) {
         entity: 'user_roles',
         entity_id: user.id,
         before: null,
-        after: { email: options.email, role: options.role, created_user: createdUser, source: SOURCE },
+        // IDs and roles only: the log is append-only and can never be erased (D62).
+        after: { role: options.role, created_user: createdUser, source: SOURCE },
       });
     } catch (error) {
       throw new StaffUserError(

@@ -45,7 +45,7 @@ e2e/               End-to-end tests against the local Supabase stack
 supabase/
   migrations/      The schema, in order: foundation, geography, drivers and vehicles,
                    trips, bookings and payments, payouts, safety, row level security, auth,
-                   KYC files and review, create_trip()
+                   KYC files and review, create_trip(), an audit log without personal data
   seed.sql         Haldwani ↔ Delhi cities, hubs and routes
   tests/           Database tests: business rules, access rules, seat races
 scripts/           create-staff-user.mjs (pnpm staff:create), make-placeholder-icons.mjs
@@ -108,7 +108,7 @@ What the tests prove, by file:
 - [rules.test.ts](supabase/tests/rules.test.ts): each business rule the database enforces, including with every trigger switched off for the six-seat cap.
 - [rls.test.ts](supabase/tests/rls.test.ts): what visitors, passengers, drivers and admins can and cannot read or change, acting exactly as the apps will through the API.
 - [seat-race.test.ts](supabase/tests/seat-race.test.ts): concurrent transactions competing for one seat; exactly one wins.
-- [kyc.test.ts](supabase/tests/kyc.test.ts): who may upload, read and delete KYC files; what a driver must upload before sending KYC for review; the audit trail of every review.
+- [kyc.test.ts](supabase/tests/kyc.test.ts): who may upload, read and delete KYC files; what a driver must upload before sending KYC for review; the audit trail of every review, which holds no personal data.
 - [create-trip.test.ts](supabase/tests/create-trip.test.ts): `create_trip()` and `publish_trip()`: stops, seat prices, drafts, and the reason given for each refusal.
 
 The test Postgres is created in UTF-8, like Supabase, whatever the computer's code page.
@@ -187,7 +187,7 @@ pnpm staff:create --email ops@example.com --role admin
 - It asks for the password at a hidden prompt, twice; it must be at least 12 characters. There is no `--password` option, so the password never lands in your terminal history.
 - It is safe to run again. An existing staff user is not recreated and keeps its password; only a missing role is added. If nothing is missing, it changes nothing.
 - It works on the local stack only. To use it on a hosted project, set that project's values in `.env`, add `--allow-remote`, and type the project ref when asked.
-- Each change is recorded in `audit_log` (action `staff.create` or `role.grant`, with no actor, since it comes from the command line).
+- Each change is recorded in `audit_log` (action `staff.create` or `role.grant`, with no actor, since it comes from the command line). The entry holds the user's ID and role, never the email: the log can never be erased (D62).
 
 The script refuses an email that belongs to a non-staff account. Supabase refuses public email sign-ups, so staff accounts can only be made this way.
 
@@ -198,6 +198,7 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 - Replace the placeholder icons and splash images (`pnpm icons` draws them) with the real artwork.
 - Review the extra Android permissions Expo adds by default (`SYSTEM_ALERT_WINDOW`, storage), and block the ones the release builds do not need. `pnpm test:apps` lists what each app holds.
 - Check every hub pin on a map. The seed coordinates are approximate.
+- Build the account deletion flow and set the retention period for bookings, payments and payouts (D62), with legal advice on how long each must be kept.
 - Serve the admin dashboard over HTTPS only, on a domain that is not indexed. Its pages already send `no-store`, `noindex` and `no-referrer`.
 - Decide who at Routo reviews KYC and how they check each document (for example against the Parivahan and state police portals). The dashboard shows the documents; the checks are people's work.
 - Set each route's reference fare in the admin dashboard. Until it is set, no trip on that route can be a return deal.

@@ -136,7 +136,7 @@ describe('pnpm staff:create on the local stack', () => {
       {
         action: 'staff.create',
         actor_id: null,
-        after: { email, role: 'admin', created_user: true, source: 'scripts/create-staff-user.mjs' },
+        after: { role: 'admin', created_user: true, source: 'scripts/create-staff-user.mjs' },
       },
     ]);
   });

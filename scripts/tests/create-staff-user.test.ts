@@ -214,6 +214,8 @@ describe('what it writes', () => {
     ]);
     expect(writes[0]?.body).toMatchObject({ email: 'ops@routo.test', email_confirm: true, app_metadata: { routo_staff: true } });
     expect(writes[2]?.body).toMatchObject({ actor_id: null, action: 'staff.create', entity: 'user_roles' });
+    // The log is append-only, so it never holds the email (D62).
+    expect(JSON.stringify(writes[2]?.body)).not.toContain('ops@routo.test');
     expect(lines[0]).toMatch(/^Created ops@routo\.test on the local stack and granted admin/);
   });
 });

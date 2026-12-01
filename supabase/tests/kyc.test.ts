@@ -235,7 +235,7 @@ describe('reviews', () => {
     });
   });
 
-  it('a rejection is logged with its note', async () => {
+  it('a rejection is logged without its reason, which is kept apart where it can be erased', async () => {
     const newcomer = await createDraftDriver('Rohit Sharma');
     const [doc] = await sql<{ id: string }>(
       `insert into public.driver_documents (driver_id, doc_type, storage_path) values ($1, 'photo', $2) returning id`,
@@ -243,11 +243,50 @@ describe('reviews', () => {
     );
     await as(user(admin), async (c) => {
       await c.query(`update public.driver_documents set status = 'rejected', review_note = 'Face not visible' where id = $1`, [doc!.id]);
-      const { rows } = await c.query(`select actor_id, action, after from public.audit_log where entity_id = $1`, [doc!.id]);
+      const { rows } = await c.query(
+        `select l.actor_id, l.action, l.after, n.subject_id, n.note
+         from public.audit_log l left join public.review_notes n on n.audit_id = l.id
+         where l.entity_id = $1`,
+        [doc!.id],
+      );
       expect(rows).toEqual([
-        { actor_id: admin, action: 'kyc.document.rejected', after: { status: 'rejected', note: 'Face not visible' } },
+        { actor_id: admin, action: 'kyc.document.rejected', after: { status: 'rejected' }, subject_id: newcomer, note: 'Face not visible' },
       ]);
     });
+  });
+
+  it('a vehicle send-back keeps its reason against the driver', async () => {
+    const approved = await createApprovedDriver('Kavita Bisht');
+    const vehicle = await createVehicle(approved, { approve: false });
+    await as(user(admin), async (c) => {
+      await c.query(`update public.vehicles set status = 'rejected', review_note = 'RC photo is cut off' where id = $1`, [vehicle]);
+      const { rows } = await c.query(
+        `select l.after, n.subject_id, n.note
+         from public.audit_log l join public.review_notes n on n.audit_id = l.id
+         where l.entity = 'vehicles' and l.entity_id = $1`,
+        [vehicle],
+      );
+      expect(rows).toEqual([{ after: { status: 'rejected' }, subject_id: approved, note: 'RC photo is cut off' }]);
+    });
+  });
+
+  it('refuses an audit entry that carries anything but IDs, statuses and roles', async () => {
+    for (const after of [{ email: 'someone@example.com' }, { status: 'approved', note: 'Name matches' }, ['+919999900001']]) {
+      await expect(
+        as(user(admin), (c) =>
+          c.query(
+            `insert into public.audit_log (actor_id, action, entity, entity_id, after) values ($1::uuid, 'test', 'profiles', $1::text, $2::jsonb)`,
+            [admin, JSON.stringify(after)],
+          ),
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+    }
+    await as(user(admin), (c) =>
+      c.query(
+        `insert into public.audit_log (actor_id, action, entity, entity_id, after) values ($1::uuid, 'test', 'profiles', $1::text, $2::jsonb)`,
+        [admin, JSON.stringify({ status: 'approved' })],
+      ),
+    );
   });
 
   it('a rejected vehicle goes back to review when the driver uploads a new document for it', async () => {
@@ -266,9 +305,19 @@ describe('reviews', () => {
     });
   });
 
-  it('a driver cannot read the audit log', async () => {
+  it('a driver cannot read the audit log or the review reasons', async () => {
     await as(user(driver), async (c) => {
       expect((await c.query('select 1 from public.audit_log')).rowCount).toBe(0);
+      expect((await c.query('select 1 from public.review_notes')).rowCount).toBe(0);
     });
+  });
+
+  it('nobody but the service role writes or removes review reasons', async () => {
+    await expect(
+      as(user(admin), (c) => c.query(`delete from public.review_notes`)),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      as(user(admin), (c) => c.query(`update public.review_notes set note = 'changed'`)),
+    ).rejects.toMatchObject({ code: '42501' });
   });
 });

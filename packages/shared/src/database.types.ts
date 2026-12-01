@@ -531,6 +531,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"review_notes": {
+                  Row: {
+                    "audit_id": number,"created_at": string,"note": string,"subject_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audit_id": number,"created_at"?: string,"note": string,"subject_id": string
+                  }
+                  Update: {
+                    "audit_id"?: number,"created_at"?: string,"note"?: string,"subject_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_notes_audit_id_fkey"
+      columns: ["audit_id"]
+isOneToOne: true
+      referencedRelation: "audit_log"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_notes_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"route_hubs": {
                   Row: {
                     "hub_id": string,"kind": Database["public"]['Enums']["stop_kind"],"offset_minutes": number,"route_id": string,"seq": number
