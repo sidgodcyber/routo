@@ -858,3 +858,17 @@ img {
 .doc-facts .pill {
   margin-left: 8px;
 }
+
+/* The Payments page: two reports, each a heading, a line of context and a table. */
+.report-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  margin-top: 24px;
+}
+
+.report-sections section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

@@ -143,7 +143,14 @@ export interface BookingSummary {
   gstPaise: number;
   holdExpiresAt: string | null;
   cancelReason: string | null;
+  /** Who cancelled: the passenger, the driver, Routo staff, or the system. */
+  cancelledBy: string | null;
   createdAt: string;
+  /** Refunded or to be refunded, and the cancellation fee kept (rule 8). */
+  refundPaise: number;
+  cancellationFeePaise: number;
+  /** The refunds sent for this booking, and where each stands. */
+  refunds: { amountPaise: number; status: 'pending' | 'processed' | 'failed' }[];
   tripId: string;
   origin: string;
   destination: string;
@@ -153,7 +160,8 @@ export interface BookingSummary {
 }
 
 const BOOKING_SELECT =
-  'id, code, status, total_paise, gst_paise, hold_expires_at, cancel_reason, created_at, ' +
+  'id, code, status, total_paise, gst_paise, hold_expires_at, cancel_reason, cancelled_by, created_at, ' +
+  'refund_paise, cancellation_fee_paise, refunds(amount_paise, status), ' +
   'booking_legs(trip_id, ' +
   'trips(origin:routes(origin_city:cities!routes_origin_city_id_fkey(name), dest_city:cities!routes_dest_city_id_fkey(name))), ' +
   'pickup:trip_stops!booking_legs_pickup_fkey(scheduled_at, route_hubs(hubs(name))), ' +
@@ -168,7 +176,11 @@ type BookingRow = {
   gst_paise: number;
   hold_expires_at: string | null;
   cancel_reason: string | null;
+  cancelled_by: string | null;
   created_at: string;
+  refund_paise: number;
+  cancellation_fee_paise: number;
+  refunds: { amount_paise: number; status: 'pending' | 'processed' | 'failed' }[];
   booking_legs: {
     trip_id: string;
     trips: { origin: { origin_city: { name: string }; dest_city: { name: string } } };
@@ -194,7 +206,11 @@ function bookingFrom(row: BookingRow): BookingSummary {
     gstPaise: row.gst_paise,
     holdExpiresAt: row.hold_expires_at,
     cancelReason: row.cancel_reason,
+    cancelledBy: row.cancelled_by,
     createdAt: row.created_at,
+    refundPaise: row.refund_paise,
+    cancellationFeePaise: row.cancellation_fee_paise,
+    refunds: row.refunds.map((r) => ({ amountPaise: r.amount_paise, status: r.status })),
     tripId: leg.trip_id,
     origin: leg.trips.origin.origin_city.name,
     destination: leg.trips.origin.dest_city.name,

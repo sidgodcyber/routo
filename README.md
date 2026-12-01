@@ -20,7 +20,7 @@ One phone number is one account in both apps. The brief is in [docs/BRIEF.md](do
 | 2b | App shells: both apps, shared UI, sign-in and profile | Done |
 | 3 | Driver KYC and trip creation (Routo Partner, admin approval) | Done, ready to try |
 | 4 | Search, seat map, seat holds (Routo) | Done, ready to try |
-| 5 | Payments, cancellations, refunds | |
+| 5 | Payments, cancellations, refunds | Done, ready to try with Razorpay test keys |
 | 6 | Manifest, live tracking, SOS | |
 | 7 | Admin dashboard | |
 | 8 | Payouts and polish, store listings | |
@@ -80,6 +80,7 @@ pnpm test:mobile    # session storage, config and error messages of packages/mob
 pnpm test:db        # database tests (about 30 s)
 pnpm test:scripts   # the guards in scripts/ (localhost only, hidden password, no key in output)
 pnpm test:apps      # both apps' permissions, IDs and names, and the dashboard's helpers (about 40 s)
+pnpm test:functions # the Edge Functions' Razorpay code: signatures, keys, API calls
 pnpm typecheck
 ```
 
@@ -87,7 +88,7 @@ With the local Supabase stack running (see below), two more suites run against t
 
 ```bash
 pnpm test:db:supabase   # the database tests on Supabase; run `pnpm db:reset` afterwards
-pnpm test:e2e           # sign-in, KYC, trips, search and holds end to end over HTTP (folder e2e/)
+pnpm test:e2e           # sign-in, KYC, trips, search, holds and payments end to end (folder e2e/)
 ```
 
 `pnpm test:e2e` covers:
@@ -98,6 +99,8 @@ pnpm test:e2e           # sign-in, KYC, trips, search and holds end to end over 
 - [partner-flow.test.ts](e2e/partner-flow.test.ts): Phase 3 from both sides, with the code the apps run. A driver starts KYC in Routo Partner, uploads files to Storage and sends them for review; an admin, through the dashboard's code, opens the files and approves them; the driver adds a vehicle, it is approved, and the driver creates, publishes and deletes trips, which passengers can then see.
 
 - [passenger-flow.test.ts](e2e/passenger-flow.test.ts): Phase 4 with the code Routo runs. Two passengers (+91 99999 00007 and 00008) sign in, search, open the seat map and go for the same seat at the same moment: exactly one gets it. Then a hold, the other passenger seeing the seats taken, letting a hold go, and women-only neighbours.
+
+- [payments-flow.test.ts](e2e/payments-flow.test.ts): Phase 5. The payments Edge Function's handling runs against the local stack with a stand-in for Razorpay: paying, a forged signature, a failed payment, a payment that arrives after the seats went to someone else, the webhook arriving twice, cancelling with a refund, a refund Razorpay does not take, and a driver cancelling a trip. It also calls the deployed function with a real sign-in.
 
 It can be run repeatedly. Most files delete the users they create. Accounts that have acted appear in `audit_log`, which is append-only and keeps them, so `partner-flow` instead reuses +91 99999 00006 and `partner-flow-admin@routo.test` and clears what its last run left. `passenger-flow` reuses 00007 and 00008 and clears their bookings.
 
@@ -117,6 +120,7 @@ What the tests prove, by file:
 - [kyc.test.ts](supabase/tests/kyc.test.ts): who may upload, read and delete KYC files; what a driver must upload before sending KYC for review; the audit trail of every review, which holds no personal data.
 - [create-trip.test.ts](supabase/tests/create-trip.test.ts): `create_trip()` and `publish_trip()`: stops, seat prices, drafts, and the reason given for each refusal.
 - [search.test.ts](supabase/tests/search.test.ts): `search_trips()`: hubs, the Indian date of the pickup, "anywhere in Delhi", direction, closed and full trips, and seats freed by a lapsed hold.
+- [payments.test.ts](supabase/tests/payments.test.ts): paying (orders, the payment window, confirming once, late and duplicate payments), cancelling under rule 8 with the fee maths matching `packages/shared`, a driver cancelling a trip, the hold limits of D67, the staff reports, and that only the server can call the payment functions.
 - [holds.test.ts](supabase/tests/holds.test.ts): `hold_seats()`: all or none, expiry, letting go, replacing a hold, every refusal, women-only neighbours by layout, races of 8 passengers for one seat and of overlapping groups, hidden registration numbers, and the fare split matching `packages/shared`.
 
 The test Postgres is created in UTF-8, like Supabase, whatever the computer's code page.
@@ -174,6 +178,17 @@ What to expect:
   5. Back in the app, **Create a trip**: route, vehicle, day and time, pickups and drops, seat price, and optional front-seat and third-row prices. Before you publish, it shows each stop's time and what you earn per seat. **Save as draft** keeps it hidden from passengers.
 
 In Expo Go, the apps show Expo Go's icon and name. Their own names, icons and permissions appear in a development build (`pnpm --filter @routo/passenger exec expo run:android`, which needs Android Studio). Background location and the map need that build too; they are used from Phase 6.
+
+## Try payments (Razorpay test mode)
+
+Payments need Razorpay **test** keys; no real money moves. Without them, Routo says "Payments are not set up on this server yet." when you tap Pay.
+
+1. Create a Razorpay account and switch the dashboard to **Test mode**. Under Account & Settings > API Keys, generate a test key.
+2. Copy `supabase/functions/.env.example` to `supabase/functions/.env` and fill in `RAZORPAY_KEY_ID` (starts with `rzp_test_`) and `RAZORPAY_KEY_SECRET`. This file is git-ignored; the apps never see these keys.
+3. Restart the local stack (`pnpm db:stop`, then `pnpm db:start`) so the Edge Functions read them.
+4. In Routo, hold seats and tap **Pay**. Razorpay Checkout opens in test mode: choose netbanking and **Success**, or UPI with the ID `success@razorpay`. The booking is confirmed and shows the car's registration number.
+
+Razorpay's webhook cannot reach a laptop, so locally the app's own report confirms each payment. On a hosted project, add a webhook in the Razorpay dashboard (test mode) to `https://<project>.supabase.co/functions/v1/razorpay-webhook` for `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`, and set its secret as `RAZORPAY_WEBHOOK_SECRET`. The steps to try on a phone are in [docs/phone-test-phase-5.md](docs/phone-test-phase-5.md).
 
 ## Review drivers in the admin dashboard
 

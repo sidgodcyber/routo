@@ -21,7 +21,7 @@ export const DB_ENUMS = {
   cancel_actor: ['passenger', 'driver', 'admin', 'system'],
   booking_seat_status: ['active', 'cancelled', 'released'],
   payment_status: ['created', 'authorized', 'captured', 'failed'],
-  refund_reason: ['passenger_cancellation', 'driver_cancellation', 'paid_after_hold_expired', 'admin_decision'],
+  refund_reason: ['passenger_cancellation', 'driver_cancellation', 'paid_after_hold_expired', 'admin_decision', 'duplicate_payment'],
   refund_status: ['pending', 'processed', 'failed'],
   ledger_entry_type: ['trip_fare', 'commission', 'refund_reversal', 'adjustment', 'payout'],
   payout_status: ['pending', 'paid', 'failed', 'cancelled'],

@@ -8,10 +8,9 @@
  * as Phase 3's partner-flow test makes through the apps. The passengers'
  * bookings are cleared at the start, so the file can be run repeatedly.
  */
-import { randomUUID } from 'node:crypto';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type RoutoClient, friendlyError, requestOtp, saveProfile, verifyOtp } from '../packages/mobile/src/auth.ts';
+import { type RoutoClient, friendlyError } from '../packages/mobile/src/auth.ts';
 import {
   type TripView,
   fetchBooking,
@@ -29,7 +28,8 @@ import { bookingStage, parsePassengers, passengerInputs } from '../packages/shar
 import { addDays, indiaDate, indiaToday } from '../packages/shared/src/india-time.ts';
 import { parseSearch, placeOptions } from '../packages/shared/src/search.ts';
 import type { MapSeat } from '../packages/shared/src/seat-map.ts';
-import { authUsers, deleteAuthUser, localStack } from './support/local-stack.ts';
+import { authUsers, localStack } from './support/local-stack.ts';
+import { clearBookings, must, removeSeededDriver, seedTrip, signIn } from './support/trip-seed.ts';
 
 const stack = localStack();
 // phone-otp uses 00005, mobile-auth 00004, partner-flow 00006; this file uses 00007 and 00008.
@@ -42,124 +42,25 @@ const neha: RoutoClient = createClient<Database>(stack.url, stack.anonKey, noSes
 const ravi: RoutoClient = createClient<Database>(stack.url, stack.anonKey, noSession);
 const visitor: RoutoClient = createClient<Database>(stack.url, stack.anonKey, noSession);
 
-async function must<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<NonNullable<T>> {
-  const { data, error } = await p;
-  if (error) throw error;
-  if (data === null || data === undefined) throw new Error('expected a row');
-  return data;
-}
-
-/** For writes, which return no rows. */
-async function ok(p: PromiseLike<{ error: unknown }>): Promise<void> {
-  const { error } = await p;
-  if (error) throw error;
-}
-
-/** Removes a passenger's bookings, freeing any seats they held. */
-async function clearBookings(userId: string) {
-  const bookings = await must(service.from('bookings').select('id').eq('passenger_id', userId));
-  const ids = bookings.map((b) => b.id);
-  if (ids.length === 0) return;
-  await ok(service.from('trip_seats').update({ status: 'available', booking_id: null, held_until: null }).in('booking_id', ids));
-  await ok(service.from('bookings').delete().in('id', ids));
-}
-
 const DAY = addDays(indiaToday(), 4);
-const NEXT_YEAR = `${Number(DAY.slice(0, 4)) + 1}-12-31`;
 let driverId = '';
 let tripId = '';
 let nehaId = '';
 let raviId = '';
 
-/** An approved driver and vehicle with one published trip leaving Kathgodam at 05:00 on DAY. */
-async function seedTrip() {
-  const phone = `9198${String(Math.floor(10_000_000 + Math.random() * 89_999_999))}`;
-  const { data: created, error } = await service.auth.admin.createUser({ phone, phone_confirm: true });
-  if (error) throw error;
-  driverId = created.user.id;
-  await ok(service.from('profiles').update({ full_name: 'Mohan Bisht', gender: 'male' }).eq('id', driverId));
-  await ok(service.from('drivers').insert({ user_id: driverId, display_name: 'Mohan Bisht' }));
-
-  const doc = (doc_type: Database['public']['Enums']['kyc_doc_type'], vehicle_id: string | null = null) => ({
-    driver_id: driverId,
-    vehicle_id,
-    doc_type,
-    storage_path: `${driverId}/${randomUUID()}.jpg`,
-    status: 'approved' as const,
-    expires_on: NEXT_YEAR,
-  });
-  await ok(service.from('driver_documents').insert([doc('driving_licence'), doc('police_verification'), doc('photo')]));
-  await ok(service.from('drivers').update({ kyc_status: 'approved' }).eq('user_id', driverId));
-
-  const layout = await must(service.from('seat_layouts').select('id').eq('code', 'suv_6_bench').single());
-  const vehicle = await must(
-    service
-      .from('vehicles')
-      .insert({ driver_id: driverId, registration_number: `UK04TC${String(1000 + Math.floor(Math.random() * 9000))}`, make: 'Toyota', model: 'Innova Crysta', color: 'White', layout_id: layout.id })
-      .select('id')
-      .single(),
-  );
-  await ok(service.from('driver_documents').insert([doc('vehicle_rc', vehicle.id), doc('permit', vehicle.id), doc('insurance', vehicle.id)]));
-  await ok(service.from('vehicles').update({ status: 'approved' }).eq('id', vehicle.id));
-
-  const route = await must(
-    service.from('routes').select('id, origin:cities!routes_origin_city_id_fkey(slug), route_hubs(hub_id, kind, seq, offset_minutes)'),
-  );
-  const outbound = (route as unknown as { id: string; origin: { slug: string }; route_hubs: { hub_id: string; kind: 'pickup' | 'drop'; seq: number; offset_minutes: number }[] }[]).find(
-    (r) => r.origin.slug === 'haldwani',
-  )!;
-  const departure = new Date(`${DAY}T05:00:00+05:30`);
-  // booking_closes_at is required by the type but set by the database from the departure time.
-  const trip = await must(
-    service
-      .from('trips')
-      .insert({ driver_id: driverId, vehicle_id: vehicle.id, route_id: outbound.id, departure_at: departure.toISOString(), base_seat_price_paise: 65_000, booking_closes_at: departure.toISOString() })
-      .select('id')
-      .single(),
-  );
-  tripId = trip.id;
-  await ok(
-    service.from('trip_stops').insert(
-      outbound.route_hubs.map((h) => ({
-        trip_id: tripId,
-        route_id: outbound.id,
-        hub_id: h.hub_id,
-        kind: h.kind,
-        seq: h.seq,
-        scheduled_at: new Date(departure.getTime() + h.offset_minutes * 60_000).toISOString(),
-      })),
-    ),
-  );
-  await ok(service.from('trips').update({ status: 'scheduled' }).eq('id', tripId));
-}
-
-async function removeDriver() {
-  if (driverId === '') return;
-  await clearBookings(nehaId);
-  await clearBookings(raviId);
-  await ok(service.from('trips').delete().eq('driver_id', driverId));
-  await ok(service.from('vehicles').delete().eq('driver_id', driverId));
-  await ok(service.from('drivers').delete().eq('user_id', driverId));
-  await deleteAuthUser(stack, driverId);
-}
-
-async function signIn(client: RoutoClient, number: string, fullName: string, gender: 'female' | 'male') {
-  await requestOtp(client, number);
-  await verifyOtp(client, number, '123456');
-  const { data } = await client.auth.getUser();
-  await saveProfile(client, data.user!.id, { fullName, gender });
-  return data.user!.id;
+async function hubIdOf(slug: string): Promise<string> {
+  return (await must(service.from('hubs').select('id').eq('slug', slug).single())).id;
 }
 
 beforeAll(async () => {
   for (const number of [NEHA, RAVI]) {
     const existing = (await authUsers(stack)).find((u) => u.phone === toStoredPhone(number));
-    if (existing) await clearBookings(existing.id);
+    if (existing) await clearBookings(service, existing.id);
   }
-  await seedTrip();
+  ({ driverId, tripId } = await seedTrip(service, DAY));
 });
 
-afterAll(removeDriver);
+afterAll(() => removeSeededDriver(service, stack, driverId, [nehaId, raviId]));
 
 const seat = (seats: MapSeat[], code: string) => seats.find((s) => s.seat_code === code)!;
 
@@ -313,6 +214,3 @@ describe('two passengers go for the same seat', () => {
   });
 });
 
-async function hubIdOf(slug: string): Promise<string> {
-  return (await must(service.from('hubs').select('id').eq('slug', slug).single())).id;
-}

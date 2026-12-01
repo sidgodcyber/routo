@@ -1,4 +1,4 @@
-import { type TripDetail, deleteDraftTrip, fetchTrip, friendlyError, publishTrip, useAction, useSession } from '@routo/mobile';
+import { type TripDetail, cancelTrip, deleteDraftTrip, fetchTrip, friendlyError, publishTrip, useAction, useSession } from '@routo/mobile';
 import { formatINR, formatIndiaDateTime, indiaTime } from '@routo/shared';
 import {
   AppText,
@@ -10,6 +10,7 @@ import {
   Row,
   Screen,
   StatusBadge,
+  TextField,
   ValueRow,
 } from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,7 +18,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { SEAT_CLASS, TRIP_STATUS } from '../../lib/labels.ts';
 
-/** One of the driver's trips. A draft can be published or deleted here. */
+/** One of the driver's trips. A draft can be published or deleted here; a published trip can be cancelled. */
 export default function Trip() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { client, serverIsLocal } = useSession();
@@ -97,6 +98,60 @@ export default function Trip() {
           <Button label="Delete draft" variant="quiet" onPress={onDelete} disabled={action.busy} />
         </>
       )}
+      {(trip.status === 'scheduled' || trip.status === 'booking_closed') && <CancelTrip tripId={trip.id} onCancelled={() => void load()} />}
     </Screen>
+  );
+}
+
+/**
+ * Cancelling a published trip: every passenger who paid gets a full refund
+ * (rule 8), and they see the reason given here.
+ */
+function CancelTrip({ tripId, onCancelled }: { tripId: string; onCancelled: () => void }) {
+  const { client } = useSession();
+  const action = useAction();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [done, setDone] = useState<string | null>(null);
+
+  if (done !== null) {
+    return (
+      <Card>
+        <AppText>{done}</AppText>
+      </Card>
+    );
+  }
+  if (!open) return <Button label="Cancel trip" variant="quiet" onPress={() => setOpen(true)} />;
+
+  const confirm = () =>
+    Alert.alert('Cancel this trip?', 'Every passenger who paid gets all their money back. This cannot be undone.', [
+      { text: 'Keep the trip', style: 'cancel' },
+      {
+        text: 'Cancel trip',
+        style: 'destructive',
+        onPress: () =>
+          void action.run(async () => {
+            const result = await cancelTrip(client, tripId, reason);
+            setDone(
+              result.bookingsCancelled === 0
+                ? 'Trip cancelled. Nobody had booked yet.'
+                : `Trip cancelled. ${result.bookingsCancelled} ${result.bookingsCancelled === 1 ? 'booking is' : 'bookings are'} being refunded in full.`,
+            );
+            onCancelled();
+          }),
+      },
+    ]);
+
+  return (
+    <Card>
+      <AppText variant="label">Cancel this trip</AppText>
+      <AppText variant="small" tone="muted">
+        Passengers who paid get a full refund and see your reason.
+      </AppText>
+      <TextField label="Reason" value={reason} onChangeText={setReason} maxLength={200} hint="For example: the vehicle broke down." />
+      <ErrorBanner message={action.error} />
+      <Button label="Cancel trip" onPress={confirm} busy={action.busy} disabled={reason.trim().length < 5} />
+      <Button label="Keep the trip" variant="quiet" onPress={() => setOpen(false)} />
+    </Card>
   );
 }

@@ -29,6 +29,9 @@ export default async function OpsLayout({ children }: { children: ReactNode }) {
             </span>
           )}
         </NavLink>
+        <NavLink href="/payments" match="/payments">
+          <span>Payments</span>
+        </NavLink>
         <div className="sidebar-foot">
           <span className="who" title={email}>
             {email}
