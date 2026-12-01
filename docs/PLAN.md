@@ -49,7 +49,7 @@ Phases 1, 2, 2b, 3 and 4 are done: schema, RLS and seed; auth and roles on the b
 | **2b** | **App shells.** Both apps created, with names, IDs, placeholder icons and splash screens; `packages/ui` with the theme and shared components; `packages/mobile` with the Supabase client; phone sign-in and profile in both; tab layouts with empty screens. Config tests: Routo declares no background location permission, Routo Partner does, and the IDs differ. | ✓ | ✓ | |
 | **3** | **Driver KYC and trip creation.** Routo Partner: start KYC, upload documents (camera or gallery) to private Storage, send for review, add vehicles with their papers, create trips (route, hubs, time, vehicle, per-seat prices) as drafts or published. Admin: staff sign-in, the KYC queue, document photos, approve or send back with a reason, history from the audit log. | | ✓ | ✓ (approve KYC) |
 | **4** | **Search, seat map, seat holds.** Routo: search by from, to, day and passengers, with filters; the seat map with free, taken, women-only and driver seats; passenger names, then an 8-minute hold with a countdown; My Rides. Registration numbers hidden until payment (D63). The map moves to Phase 6 (D66). | ✓ | | |
-| 5 | Payments, cancellations, refunds | ✓ | ✓ (cancel a trip) | |
+| 5 | Payments, cancellations, refunds; limits on unpaid holds (D67) | ✓ | ✓ (cancel a trip) | |
 | 6 | Manifest, live tracking with the map, SOS | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | |
 | 7 | Admin dashboard | | | ✓ |
 | 8 | Payouts and polish, store listings for both apps | ✓ | ✓ (earnings) | ✓ |

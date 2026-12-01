@@ -1,5 +1,5 @@
 import { fetchSeatMap, holdSeats, useAction, useSession } from '@routo/mobile';
-import { type PassengerErrors, type PassengerInput, canChoose, formatINR, parsePassengers, passengerInputs } from '@routo/shared';
+import { type PassengerErrors, type PassengerInput, canChoose, formatINR, nextToDriver, parsePassengers, passengerInputs } from '@routo/shared';
 import {
   AppText,
   Button,
@@ -89,7 +89,7 @@ export default function Passengers() {
           const e = errors[i] ?? {};
           return (
             <Card key={p.seatId}>
-              <ValueRow label={`Seat ${seat.seat_code}${seat.women_only ? ' · women only' : ''}`} value={formatINR(seat.price_paise)} strong />
+              <ValueRow label={`Seat ${seat.seat_code}${nextToDriver(seat) ? ' · next to the driver' : ''}${seat.women_only ? ' · women only' : ''}`} value={formatINR(seat.price_paise)} strong />
               <TextField
                 label={i === 0 ? 'Name' : `Passenger ${i + 1}'s name`}
                 value={p.name}

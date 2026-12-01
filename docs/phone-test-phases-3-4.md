@@ -72,7 +72,7 @@ The driver and the passengers must be different numbers: Routo hides a driver's 
 | D1 | Open Routo, sign in with 00002 and complete the profile: Neha Joshi, Female. | The Home tab: **Find a ride**. |
 | D2 | From **Haldwani Bus Stand**, To **Anywhere in Delhi**, day **tomorrow**, **2 passengers**. Tap **Search rides**. | Your trip: 06:00 → about 11:40, "from ₹550", "6 seats left", Toyota Innova Crysta · White · AC, the driver's name and "New on Routo". **No registration number anywhere.** |
 | D3 | Try **Cheapest**, a pickup time such as "Before 6 am" (the trip disappears, then "No rides match these filters"), then **Clear filters**. | The list changes with each filter. |
-| D4 | Open the trip. | "Get on at" is preset to 06:00 Haldwani Bus Stand and "Get off at" to Anand Vihar. In the seat map, the driver sits front right and 1A front left at ₹700; 2A, 2B and 2C are ₹650, and 3A and 3C are ₹550. |
+| D4 | Open the trip. | "Get on at" is preset to 06:00 Haldwani Bus Stand and "Get off at" to Anand Vihar. In the seat map, the driver sits front right and 1A front left at ₹700, labelled "Next to the driver"; 2A, 2B and 2C are ₹650, and 3A and 3C are ₹550. |
 | D5 | Tap **2A** and **2B**, then tap **2C**. | 2A and 2B turn teal. 2C is refused: "You are booking 2 seats. Tap a chosen seat to free it first." The total is ₹1,300. |
 | D6 | **Continue.** | Seat 2A is filled in as Neha Joshi, Female. |
 | D7 | Leave seat 2B's name empty and tap **Hold these 2 seats**. | "Enter the passenger's name". |

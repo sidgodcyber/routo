@@ -4,7 +4,7 @@
  * picker. Like the rest of packages/ui they take data and callbacks as props
  * and call no server.
  */
-import { type MapSeat, type SeatCell, canChoose, seatDescription, seatGrid } from '@routo/shared';
+import { type MapSeat, type SeatCell, canChoose, nextToDriver, seatDescription, seatGrid } from '@routo/shared';
 import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -88,6 +88,9 @@ function Cell({
       <Text style={[type.caption, { color: chosen ? colors.onPrimary : colors.textMuted }]}>
         {open ? price : seat.state === 'blocked' ? 'Not for sale' : 'Taken'}
       </Text>
+      {nextToDriver(seat) && (
+        <Text style={[type.caption, styles.center, { color: chosen ? colors.onPrimary : colors.textMuted }]}>Next to the driver</Text>
+      )}
       {seat.women_only && open && (
         <Text style={[type.caption, styles.womenText, chosen && { color: colors.onPrimary }]}>Women</Text>
       )}
@@ -306,6 +309,7 @@ const styles = StyleSheet.create({
   seatDriver: { backgroundColor: colors.partnerSurface, borderColor: colors.partnerSurface },
   seatPressed: { opacity: 0.7 },
   textOnDark: { color: colors.onPrimary },
+  center: { textAlign: 'center' },
   womenText: { color: colors.women, fontWeight: '600' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

@@ -207,7 +207,6 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 - Replace the placeholder icons and splash images (`pnpm icons` draws them) with the real artwork.
 - Review the extra Android permissions Expo adds by default (`SYSTEM_ALERT_WINDOW`, storage), and block the ones the release builds do not need. `pnpm test:apps` lists what each app holds.
 - Check every hub pin on a map. The seed coordinates are approximate.
-- Decide how to stop one account blocking seats by holding them again and again (D67).
 - Build the account deletion flow and set the retention period for bookings, payments and payouts (D62), with legal advice on how long each must be kept.
 - Serve the admin dashboard over HTTPS only, on a domain that is not indexed. Its pages already send `no-store`, `noindex` and `no-referrer`.
 - Decide who at Routo reviews KYC and how they check each document (for example against the Parivahan and state police portals). The dashboard shows the documents; the checks are people's work.

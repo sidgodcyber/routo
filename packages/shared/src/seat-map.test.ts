@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type MapSeat, seatDescription, seatGrid, stillChoosable, toggleSeat } from './seat-map.ts';
+import { type MapSeat, nextToDriver, seatDescription, seatGrid, stillChoosable, toggleSeat } from './seat-map.ts';
 
 function seat(code: string, row: number, col: number, overrides: Partial<MapSeat> = {}): MapSeat {
   return {
@@ -58,6 +58,10 @@ describe('stillChoosable', () => {
 describe('seatDescription', () => {
   it('reads out the seat for screen readers', () => {
     expect(seatDescription(seat('2B', 2, 2, { women_only: true }), false, '₹650')).toBe('Seat 2B, middle row, ₹650, free, women only');
-    expect(seatDescription(seat('1A', 1, 1, { state: 'taken' }), false, '₹700')).toBe('Seat 1A, front, ₹700, taken');
+    expect(seatDescription(seat('1A', 1, 1, { state: 'taken' }), false, '₹700')).toBe('Seat 1A, front, next to the driver, ₹700, taken');
+  });
+
+  it('marks only the front row as next to the driver (D65)', () => {
+    expect(bench.filter(nextToDriver).map((s) => s.seat_code)).toEqual(['1A']);
   });
 });

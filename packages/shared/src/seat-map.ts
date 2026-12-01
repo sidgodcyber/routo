@@ -38,6 +38,14 @@ export function seatGrid(seats: readonly MapSeat[]): SeatCell[][] {
   );
 }
 
+/**
+ * A seat beside the driver, in the front row. It has no passenger beside it,
+ * so women-only neighbours do not apply to it (D65); the seat map says so.
+ */
+export function nextToDriver(seat: Pick<MapSeat, 'row_no'>): boolean {
+  return seat.row_no === 1;
+}
+
 /** A seat that can be chosen: free, or already in the passenger's own hold (a new hold replaces it). */
 export function canChoose(seat: MapSeat): boolean {
   return seat.state === 'available' || seat.state === 'yours';
@@ -81,5 +89,6 @@ export function seatDescription(seat: MapSeat, chosen: boolean, price: string): 
   const state =
     chosen ? 'chosen' : seat.state === 'available' ? 'free' : seat.state === 'yours' ? 'held by you' : seat.state === 'taken' ? 'taken' : 'not for sale';
   const women = seat.women_only && canChoose(seat) ? ', women only' : '';
-  return `Seat ${seat.seat_code}, ${SEAT_CLASS_LABEL[seat.seat_class].toLowerCase()}, ${price}, ${state}${women}`;
+  const driver = nextToDriver(seat) ? ', next to the driver' : '';
+  return `Seat ${seat.seat_code}, ${SEAT_CLASS_LABEL[seat.seat_class].toLowerCase()}${driver}, ${price}, ${state}${women}`;
 }
