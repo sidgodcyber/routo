@@ -29,6 +29,7 @@ import {
   reviewErrorMessage,
   signedFileUrls,
 } from '../apps/admin/lib/kyc-review.ts';
+import { UNREADABLE_NOTE, checkFiles } from '../apps/admin/lib/file-check.ts';
 import { type RoutoClient, fetchAccount, friendlyError, requestOtp, saveProfile, verifyOtp } from '../packages/mobile/src/auth.ts';
 import {
   addVehicle,
@@ -435,5 +436,34 @@ describe('the driver adds a vehicle and lists trips', () => {
       true,
     ).catch((e: unknown) => e);
     expect(friendlyError(error)).toBe('Return deals are not available on this route yet.');
+  });
+
+  it('cannot approve a document whose file is not a real photo or PDF, and tells the reviewer to reject it (D70)', async () => {
+    // Put a damaged file straight into Storage, past the app's own check, as an older app version or another client could.
+    const path = `${driverId}/${newKycFileId()}.jpg`;
+    const stored = await driver.storage.from(KYC_BUCKET).upload(path, NOT_A_PHOTO, { contentType: 'image/jpeg' });
+    expect(stored.error).toBeNull();
+    const { data: doc, error } = await driver
+      .from('driver_documents')
+      .insert({ driver_id: driverId, vehicle_id: vehicleId, doc_type: 'vehicle_rc', storage_path: path })
+      .select('id')
+      .single();
+    expect(error).toBeNull();
+
+    // The review page's check, on the links it shows.
+    const review = await fetchVehicleReview(admin, vehicleId);
+    const rc = kycChecklist(review!.documents, { vehicleId }).find((i) => i.docType === 'vehicle_rc')!;
+    expect(rc.document?.storage_path).toBe(path);
+    const checks = await checkFiles(await signedFileUrls(admin, [path]), [path]);
+    expect(checks.get(path)).toEqual({ readable: false, reason: 'This file is not a readable photo or PDF.' });
+
+    // Approving is refused on the server, whatever the page shows.
+    const refused = await reviewDocument(admin, doc!.id, { decision: 'approved' }).catch((e: unknown) => e);
+    expect(reviewErrorMessage(refused)).toBe(`This file is not a readable photo or PDF. ${UNREADABLE_NOTE}`);
+    const { data: still } = await admin.from('driver_documents').select('status').eq('id', doc!.id).single();
+    expect(still).toEqual({ status: 'pending' });
+
+    // Rejecting it works, so the driver is asked for a new upload.
+    await reviewDocument(admin, doc!.id, { decision: 'rejected', note: 'The file is damaged. Take the photo again.' });
   });
 });

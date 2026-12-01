@@ -25,7 +25,7 @@ export function ReviewButtons({
   rejectLabel: string;
   reasonLabel: string;
   canApprove?: boolean;
-  blockedReason?: string;
+  blockedReason?: string | undefined;
   /** The screen's one primary action: the decision on the driver or vehicle. */
   primary?: boolean;
 }) {

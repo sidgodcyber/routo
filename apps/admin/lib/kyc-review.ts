@@ -16,6 +16,7 @@ import {
   type VehicleStatus,
   kycChecklist,
 } from '@routo/shared';
+import { UnreadableFileError, checkFiles } from './file-check.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type AdminClient = SupabaseClient<Database>;
@@ -254,7 +255,20 @@ async function updateOne(
   if (count === 0) throw new Error(`${what} was not found, or you are not allowed to review it.`);
 }
 
+/**
+ * Approves or rejects one document. Approval first checks on the server that
+ * the file really is a photo or PDF (D70), so a damaged file cannot be
+ * approved even if the page's button were bypassed.
+ */
 export async function reviewDocument(client: AdminClient, documentId: string, d: Decision): Promise<void> {
+  if (d.decision === 'approved') {
+    const { data, error } = await client.from('driver_documents').select('storage_path').eq('id', documentId).maybeSingle();
+    if (error) throw error;
+    if (data === null) throw new Error('The document was not found, or you are not allowed to review it.');
+    const urls = await signedFileUrls(client, [data.storage_path]);
+    const check = (await checkFiles(urls, [data.storage_path])).get(data.storage_path)!;
+    if (!check.readable) throw new UnreadableFileError(check);
+  }
   await updateOne(
     client
       .from('driver_documents')
@@ -296,6 +310,7 @@ export function reviewErrorMessage(error: unknown): string {
   if (/cannot be approved; documents missing, unapproved or expired/.test(message)) {
     return 'Approve every required document first. Expired documents need a new upload from the driver.';
   }
+  if (error instanceof UnreadableFileError) return error.message;
   if (e.code === '42501') return 'Your account is not allowed to do that.';
   if (/not found, or you are not allowed/.test(message)) return message;
   return 'That did not save. Reload the page and try again.';

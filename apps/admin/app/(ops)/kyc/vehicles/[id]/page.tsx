@@ -6,6 +6,7 @@ import { DocumentCard } from '../../../../../components/document-card.tsx';
 import { History } from '../../../../../components/history.tsx';
 import { ReviewButtons } from '../../../../../components/review-forms.tsx';
 import { fetchHistory, fetchVehicleReview, signedFileUrls } from '../../../../../lib/kyc-review.ts';
+import { checkFiles } from '../../../../../lib/file-check.ts';
 import { approvalSummary, earlierUploads } from '../../../../../lib/review-summary.ts';
 import { requireAdmin } from '../../../../../lib/session.ts';
 import { decideVehicleAction } from '../../actions.ts';
@@ -21,10 +22,13 @@ export default async function VehicleReviewPage({ params }: { params: Promise<{ 
   if (vehicle === null) notFound();
 
   const checklist = kycChecklist(vehicle.documents, { vehicleId: vehicle.id });
+  const paths = checklist.flatMap((i) => (i.document === null ? [] : [i.document.storage_path]));
   const [urls, history] = await Promise.all([
-    signedFileUrls(client, checklist.flatMap((i) => (i.document === null ? [] : [i.document.storage_path]))),
+    signedFileUrls(client, paths),
     fetchHistory(client, { entity: 'vehicles', id: vehicle.id, driverId: vehicle.driver.userId }, vehicle.documents),
   ]);
+  // Each file's first bytes, so a damaged one cannot be approved (D70).
+  const files = await checkFiles(urls, paths);
   const summary = approvalSummary(checklist);
   const pill = VEHICLE_PILL[vehicle.status];
   const driverPill = KYC_PILL[vehicle.driver.status];
@@ -79,6 +83,7 @@ export default async function VehicleReviewPage({ params }: { params: Promise<{ 
             key={item.docType}
             item={item}
             url={item.document === null ? undefined : urls.get(item.document.storage_path)}
+            file={item.document === null ? undefined : files.get(item.document.storage_path)}
             earlier={earlierUploads(vehicle.documents, item, vehicle.id)}
           />
         ))}

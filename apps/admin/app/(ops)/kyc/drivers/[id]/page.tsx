@@ -7,6 +7,7 @@ import { ReviewButtons } from '../../../../../components/review-forms.tsx';
 import { dateTime, waitingFor } from '../../../../../lib/format.ts';
 import { History } from '../../../../../components/history.tsx';
 import { fetchDriverReview, fetchHistory, fetchPoliceMaxAgeMonths, signedFileUrls } from '../../../../../lib/kyc-review.ts';
+import { checkFiles } from '../../../../../lib/file-check.ts';
 import { approvalSummary, earlierUploads } from '../../../../../lib/review-summary.ts';
 import { requireAdmin } from '../../../../../lib/session.ts';
 import { decideDriverAction } from '../../actions.ts';
@@ -24,11 +25,14 @@ export default async function DriverReviewPage({ params }: { params: Promise<{ i
   if (driver === null) notFound();
 
   const checklist = kycChecklist(driver.documents);
+  const paths = checklist.flatMap((i) => (i.document === null ? [] : [i.document.storage_path]));
   const [urls, history, policeMaxAgeMonths] = await Promise.all([
-    signedFileUrls(client, checklist.flatMap((i) => (i.document === null ? [] : [i.document.storage_path]))),
+    signedFileUrls(client, paths),
     fetchHistory(client, { entity: 'drivers', id: driver.userId, driverId: driver.userId }, driver.documents),
     fetchPoliceMaxAgeMonths(client),
   ]);
+  // Each file's first bytes, so a damaged one cannot be approved (D70).
+  const files = await checkFiles(urls, paths);
   const summary = approvalSummary(checklist);
   const pill = KYC_PILL[driver.status];
 
@@ -87,6 +91,7 @@ export default async function DriverReviewPage({ params }: { params: Promise<{ i
             key={item.docType}
             item={item}
             url={item.document === null ? undefined : urls.get(item.document.storage_path)}
+            file={item.document === null ? undefined : files.get(item.document.storage_path)}
             earlier={earlierUploads(driver.documents, item, null)}
             policeMaxAgeMonths={policeMaxAgeMonths}
           />

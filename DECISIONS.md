@@ -170,6 +170,8 @@ Until Phase 5, the only limits are one hold per passenger per trip (D64) and six
 
 **D69. Drivers see their own trips in Routo's search, labelled "Your trip".** Hiding them looked like "No rides" to a driver checking their listing. The result is labelled "Your trip", the trip shows its seat map as passengers see it but nothing can be chosen, and a note says "You can't book seats on your own trip." `hold_seats()` still refuses such a hold.
 
+**D70. A document whose file is not a real photo or PDF cannot be approved.** Agreed 1 Dec, after three damaged files were approved in the first phone test. When the review page opens, the server reads the first 16 bytes of each file through its short-lived link ([file-check.ts](apps/admin/lib/file-check.ts)). A file that is missing, empty or not a JPEG, PNG, WebP or PDF is shown as "This file is not a readable photo or PDF" instead of the picture, and its **Approve** button is disabled with a note to reject it and ask the driver for a new upload. `reviewDocument()` makes the same check before every approval, so the server refuses even if the button is bypassed. A file that cannot be checked at that moment (Storage not answering) is treated as not readable. Tested in [file-check.test.ts](apps/admin/lib/file-check.test.ts) and end to end in [partner-flow.test.ts](e2e/partner-flow.test.ts) with a damaged file put straight into Storage.
+
 ## Tooling
 
 **D36. Package versions are the latest stable at install time.** That is TypeScript 7.0, Vitest 5.1, Zod 4, the Supabase CLI 3.2 and Postgres 17, matching the local Supabase stack. Exact versions are in `pnpm-lock.yaml`.

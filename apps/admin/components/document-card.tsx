@@ -1,6 +1,7 @@
 import { type ChecklistItem, DEFAULT_PLATFORM_SETTINGS, KYC_DOCS, policeCertificateAge } from '@routo/shared';
 import { reviewDocumentAction } from '../app/(ops)/kyc/actions.ts';
 import { dateTime, validity } from '../lib/format.ts';
+import { type FileCheck, UNREADABLE_NOTE } from '../lib/file-check.ts';
 import { DocumentImage } from './document-image.tsx';
 import { ReviewButtons } from './review-forms.tsx';
 
@@ -22,6 +23,7 @@ export function DocumentCard({
   url,
   earlier,
   policeMaxAgeMonths = DEFAULT_PLATFORM_SETTINGS.policeVerificationMaxAgeMonths,
+  file,
 }: {
   item: ChecklistItem;
   /** A link that works for a few minutes, or undefined when there is no file. */
@@ -29,6 +31,8 @@ export function DocumentCard({
   earlier: number;
   /** platform_settings.police_verification_max_age_months (D68); only police certificates use it. */
   policeMaxAgeMonths?: number;
+  /** What the server found in the file's first bytes (D70). */
+  file: FileCheck | undefined;
 }) {
   const info = KYC_DOCS[item.docType];
   const doc = item.document;
@@ -43,6 +47,14 @@ export function DocumentCard({
         <div className="doc-picture empty">The driver has not uploaded this yet.</div>
       ) : url === undefined ? (
         <div className="doc-picture file">This file could not be opened. Reload the page.</div>
+      ) : file !== undefined && !file.readable ? (
+        <div className="doc-picture file" role="alert">
+          <p>
+            <strong>{file.reason}</strong>
+            <br />
+            {item.state === 'pending' ? UNREADABLE_NOTE : 'Ask the driver to upload it again.'}
+          </p>
+        </div>
       ) : isPdf ? (
         <a className="doc-picture file text-link" href={url} target="_blank" rel="noreferrer noopener">
           Open the PDF in a new tab
@@ -85,6 +97,8 @@ export function DocumentCard({
               approveLabel="Approve"
               rejectLabel="Reject"
               reasonLabel={`What is wrong with this ${info.label.toLowerCase()}?`}
+              canApprove={file?.readable !== false}
+              blockedReason={file !== undefined && !file.readable ? `${file.reason} ${UNREADABLE_NOTE}` : undefined}
             />
           </div>
         )}
