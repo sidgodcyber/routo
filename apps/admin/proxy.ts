@@ -34,5 +34,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'],
+  // /track is the public family page (D80): no session, the link's token is the key.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|track/).*)'],
 };

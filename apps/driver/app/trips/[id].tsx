@@ -1,4 +1,4 @@
-import { type TripDetail, cancelTrip, deleteDraftTrip, fetchTrip, friendlyError, publishTrip, useAction, useSession } from '@routo/mobile';
+import { type TripDetail, cancelTrip, deleteDraftTrip, endTrip, fetchTrip, friendlyError, publishTrip, useAction, useSession } from '@routo/mobile';
 import { formatINR, formatIndiaDateTime, indiaTime } from '@routo/shared';
 import {
   AppText,
@@ -13,10 +13,11 @@ import {
   TextField,
   ValueRow,
 } from '@routo/ui';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { SEAT_CLASS, TRIP_STATUS } from '../../lib/labels.ts';
+import { isTracking, startTracking, stopTracking } from '../../lib/tracking.ts';
 
 /** One of the driver's trips. A draft can be published or deleted here; a published trip can be cancelled. */
 export default function Trip() {
@@ -36,7 +37,12 @@ export default function Trip() {
     }
   }, [client, id, serverIsLocal]);
 
-  useEffect(() => void load(), [load]);
+  // Read again on every visit: starting a trip happens on another screen.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   if (trip === null) {
     return loadError === null ? <LoadingScreen /> : <MessageScreen title="Could not load this trip" body={loadError} />;
@@ -98,6 +104,13 @@ export default function Trip() {
           <Button label="Delete draft" variant="quiet" onPress={onDelete} disabled={action.busy} />
         </>
       )}
+      {trip.status !== 'draft' && trip.status !== 'cancelled' && (
+        <Button label="Passenger list" variant="secondary" onPress={() => router.push({ pathname: '/manifest/[id]', params: { id: trip.id } })} />
+      )}
+      {(trip.status === 'scheduled' || trip.status === 'booking_closed') && (
+        <Button label="Start trip" onPress={() => router.push({ pathname: '/start/[id]', params: { id: trip.id } })} />
+      )}
+      {trip.status === 'in_progress' && <OnTheWay tripId={trip.id} onEnded={() => void load()} />}
       {(trip.status === 'scheduled' || trip.status === 'booking_closed') && <CancelTrip tripId={trip.id} onCancelled={() => void load()} />}
     </Screen>
   );
@@ -152,6 +165,47 @@ function CancelTrip({ tripId, onCancelled }: { tripId: string; onCancelled: () =
       <ErrorBanner message={action.error} />
       <Button label="Cancel trip" onPress={confirm} busy={action.busy} disabled={reason.trim().length < 5} />
       <Button label="Keep the trip" variant="quiet" onPress={() => setOpen(false)} />
+    </Card>
+  );
+}
+
+/** While the trip runs: whether location is being shared, and ending the trip. */
+function OnTheWay({ tripId, onEnded }: { tripId: string; onEnded: () => void }) {
+  const { client } = useSession();
+  const action = useAction();
+  const [sharing, setSharing] = useState<boolean | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      void isTracking(tripId).then(setSharing);
+    }, [tripId]),
+  );
+
+  const end = () =>
+    Alert.alert('End this trip?', 'Passengers stop seeing the car, and the trip is marked as completed.', [
+      { text: 'Not yet', style: 'cancel' },
+      {
+        text: 'End trip',
+        onPress: () =>
+          void action.run(async () => {
+            await endTrip(client, tripId);
+            await stopTracking();
+            onEnded();
+          }),
+      },
+    ]);
+
+  return (
+    <Card>
+      <AppText variant="label">{sharing === false ? 'Your location is not being shared' : 'Sharing your location with passengers'}</AppText>
+      {sharing === false && (
+        <Button label="Share location again" variant="secondary" onPress={() => void action.run(async () => {
+          await startTracking(tripId);
+          setSharing(await isTracking(tripId));
+        })} />
+      )}
+      <ErrorBanner message={action.error} />
+      <Button label="End trip" onPress={end} busy={action.busy} />
     </Card>
   );
 }

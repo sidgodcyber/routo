@@ -40,7 +40,7 @@ Each app is then mostly its own screens and navigation, wiring `ui` to `mobile`,
 
 ## Phases
 
-Phases 1 to 5 are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile; driver KYC, vehicles and trip creation in Routo Partner, with KYC review in the admin dashboard; search, the seat map and seat holds in Routo; payments with Razorpay (test mode), cancellations and refunds.
+Phases 1 to 6 are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile; driver KYC, vehicles and trip creation in Routo Partner, with KYC review in the admin dashboard; search, the seat map and seat holds in Routo; payments with Razorpay (test mode), cancellations and refunds; the trip itself: passenger list, start with a selfie, live tracking with a family link, SOS, and ending a trip.
 
 | Phase | Scope | Routo | Routo Partner | Admin |
 | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Phases 1 to 5 are done: schema, RLS and seed; auth and roles on the backend; bot
 | **3** | **Driver KYC and trip creation.** Routo Partner: start KYC, upload documents (camera or gallery) to private Storage, send for review, add vehicles with their papers, create trips (route, hubs, time, vehicle, per-seat prices) as drafts or published. Admin: staff sign-in, the KYC queue, document photos, approve or send back with a reason, history from the audit log. | | ✓ | ✓ (approve KYC) |
 | **4** | **Search, seat map, seat holds.** Routo: search by from, to, day and passengers, with filters; the seat map with free, taken, women-only and driver seats; passenger names, then an 8-minute hold with a countdown; My Rides. Registration numbers hidden until payment (D63). The map moves to Phase 6 (D66). | ✓ | | |
 | **5** | **Payments, cancellations, refunds.** Routo: pay with Razorpay Checkout, see the car once paid, cancel with the refund shown first. Routo Partner: cancel a trip with a reason, refunding every passenger. Admin: refunds to send by hand and accounts holding seats without paying. Hold limits (D67, D75). | ✓ | ✓ (cancel a trip) | |
-| 6 | Manifest, live tracking with the map, SOS | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | |
+| **6** | **Manifest, live tracking, SOS.** Routo: the car on a map, a family link, SOS with emergency numbers. Routo Partner (development build, D76): the passenger list and its PDF, start with a selfie, background location, end trip. Dashboard: SOS alerts; the public family page. Bookings close by themselves. | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | ✓ (SOS) |
 | 7 | Admin dashboard | | | ✓ |
 | 8 | Payouts and polish, store listings for both apps | ✓ | ✓ (earnings) | ✓ |
 

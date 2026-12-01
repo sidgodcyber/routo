@@ -8,5 +8,6 @@ export * from './hooks.ts';
 export * from './partner.ts';
 export * from './passenger.ts';
 export * from './payments.ts';
+export * from './trips.ts';
 export * from './secure-storage.ts';
 export * from './session.tsx';

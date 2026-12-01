@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { RouteMark } from '../../components/route-mark.tsx';
 import { NavLink } from '../../components/nav-link.tsx';
 import { fetchReviewQueue } from '../../lib/kyc-review.ts';
+import { countOpenSos } from '../../lib/sos.ts';
 import { requireAdmin } from '../../lib/session.ts';
 import { signOut } from '../sign-in/actions.ts';
 
 /** The tinted frame: Routo's mark and scope, the queue, and who is signed in. */
 export default async function OpsLayout({ children }: { children: ReactNode }) {
   const { client, email } = await requireAdmin();
-  const queue = await fetchReviewQueue(client);
+  const [queue, openSos] = await Promise.all([fetchReviewQueue(client), countOpenSos(client)]);
   const waiting = queue.drivers.length + queue.vehicles.length;
 
   return (
@@ -26,6 +27,14 @@ export default async function OpsLayout({ children }: { children: ReactNode }) {
           {waiting > 0 && (
             <span className="nav-count" aria-label={`${waiting} waiting`}>
               {waiting}
+            </span>
+          )}
+        </NavLink>
+        <NavLink href="/sos" match="/sos">
+          <span>SOS</span>
+          {openSos > 0 && (
+            <span className="nav-count alert" aria-label={`${openSos} open`}>
+              {openSos}
             </span>
           )}
         </NavLink>

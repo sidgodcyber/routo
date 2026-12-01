@@ -39,11 +39,23 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#0B4D3F' }],
+    [
+      // Only in the foreground, at the moment SOS is pressed (D42). Never in the background.
+      'expo-location',
+      {
+        locationWhenInUsePermission: 'Routo sends your location with an SOS so help can find you.',
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
+        isIosBackgroundLocationEnabled: false,
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
   extra: {
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
+    // Where family links open (D80). Empty: the dashboard on the same computer as Supabase.
+    trackingUrl: process.env.EXPO_PUBLIC_TRACKING_URL ?? '',
   },
 };
 

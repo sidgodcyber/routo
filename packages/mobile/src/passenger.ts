@@ -154,8 +154,8 @@ export interface BookingSummary {
   tripId: string;
   origin: string;
   destination: string;
-  pickup: { hubName: string; at: string };
-  drop: { hubName: string; at: string };
+  pickup: { hubName: string; at: string; lat: number; lng: number };
+  drop: { hubName: string; at: string; lat: number; lng: number };
   seats: BookingSeat[];
 }
 
@@ -164,8 +164,8 @@ const BOOKING_SELECT =
   'refund_paise, cancellation_fee_paise, refunds(amount_paise, status), ' +
   'booking_legs(trip_id, ' +
   'trips(origin:routes(origin_city:cities!routes_origin_city_id_fkey(name), dest_city:cities!routes_dest_city_id_fkey(name))), ' +
-  'pickup:trip_stops!booking_legs_pickup_fkey(scheduled_at, route_hubs(hubs(name))), ' +
-  'drop:trip_stops!booking_legs_drop_fkey(scheduled_at, route_hubs(hubs(name))), ' +
+  'pickup:trip_stops!booking_legs_pickup_fkey(scheduled_at, route_hubs(hubs(name, lat, lng))), ' +
+  'drop:trip_stops!booking_legs_drop_fkey(scheduled_at, route_hubs(hubs(name, lat, lng))), ' +
   'booking_seats(passenger_name, passenger_gender, women_only_adjacent, price_paise, trip_seats(seat_code)))';
 
 type BookingRow = {
@@ -184,8 +184,8 @@ type BookingRow = {
   booking_legs: {
     trip_id: string;
     trips: { origin: { origin_city: { name: string }; dest_city: { name: string } } };
-    pickup: { scheduled_at: string; route_hubs: { hubs: { name: string } } };
-    drop: { scheduled_at: string; route_hubs: { hubs: { name: string } } };
+    pickup: { scheduled_at: string; route_hubs: { hubs: { name: string; lat: number; lng: number } } };
+    drop: { scheduled_at: string; route_hubs: { hubs: { name: string; lat: number; lng: number } } };
     booking_seats: {
       passenger_name: string;
       passenger_gender: Gender;
@@ -214,8 +214,8 @@ function bookingFrom(row: BookingRow): BookingSummary {
     tripId: leg.trip_id,
     origin: leg.trips.origin.origin_city.name,
     destination: leg.trips.origin.dest_city.name,
-    pickup: { hubName: leg.pickup.route_hubs.hubs.name, at: leg.pickup.scheduled_at },
-    drop: { hubName: leg.drop.route_hubs.hubs.name, at: leg.drop.scheduled_at },
+    pickup: { hubName: leg.pickup.route_hubs.hubs.name, at: leg.pickup.scheduled_at, lat: leg.pickup.route_hubs.hubs.lat, lng: leg.pickup.route_hubs.hubs.lng },
+    drop: { hubName: leg.drop.route_hubs.hubs.name, at: leg.drop.scheduled_at, lat: leg.drop.route_hubs.hubs.lat, lng: leg.drop.route_hubs.hubs.lng },
     seats: leg.booking_seats
       .map((s) => ({
         seatCode: s.trip_seats.seat_code,

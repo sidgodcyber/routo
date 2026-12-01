@@ -872,3 +872,151 @@ img {
   flex-direction: column;
   gap: 12px;
 }
+
+/* SOS: open alerts stand out; each shows passenger, place and trip side by side. */
+.nav-count.alert {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.sos-list {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sos-item {
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sos-item.open {
+  border-color: var(--pill-negative-ink);
+  border-width: 2px;
+}
+
+.sos-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sos-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+@media (max-width: 860px) {
+  .sos-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The public family page (D80): the same framed sheet as the dashboard, one
+   column, the map as the screen's one large element. */
+.track {
+  min-height: 100vh;
+  background: var(--frame);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.track-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.track-sheet {
+  background: var(--surface);
+  border-radius: var(--radius-sheet);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.track-sheet h1 {
+  margin: 0;
+}
+
+.track-map {
+  height: min(60vh, 480px);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.track-car {
+  background: var(--primary);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.track-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.track-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.track-facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.track-facts dd {
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.track-plate {
+  font-size: 1.125rem;
+}
+
+.track-note {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .track-sheet {
+    padding: 16px;
+  }
+  .track-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Leaflet brings its own fonts for the map's controls and credit line; use the page's. */
+.track .leaflet-container,
+.track .leaflet-container .leaflet-control-attribution {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}

@@ -78,6 +78,8 @@ function Navigator() {
         <Stack.Screen name="trip/[id]/passengers" options={{ ...withHeader, title: 'Passengers' }} />
         <Stack.Screen name="booking/[id]" options={{ ...withHeader, title: 'Your seats' }} />
         <Stack.Screen name="pay/[id]" options={{ ...withHeader, title: 'Pay' }} />
+        <Stack.Screen name="track/[id]" options={{ ...withHeader, title: 'Your ride' }} />
+        <Stack.Screen name="sos" options={{ ...withHeader, title: 'SOS' }} />
       </Stack.Protected>
     </Stack>
   );

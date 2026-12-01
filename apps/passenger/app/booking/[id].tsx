@@ -112,6 +112,14 @@ export default function Booking() {
           </Card>
         )}
         {stage === 'cancelled' && <Cancelled b={b} />}
+        {(stage === 'confirmed' || stage === 'completed') && (
+          <Card>
+            <Button label="Track your ride" onPress={() => router.push({ pathname: '/track/[id]', params: { id: b.id } })} />
+            {stage === 'confirmed' && (
+              <Button label="SOS" variant="secondary" onPress={() => router.push({ pathname: '/sos', params: { bookingId: b.id } })} />
+            )}
+          </Card>
+        )}
 
         <Card>
           <AppText variant="label">{formatDayLabel(indiaDate(pickup))}</AppText>

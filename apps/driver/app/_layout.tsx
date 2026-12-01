@@ -7,6 +7,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+// Defines the background location task as soon as the JavaScript loads (D77).
+import '../lib/tracking.ts';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -83,6 +85,8 @@ function Navigator() {
         <Stack.Screen name="vehicles/[id]" options={{ ...withHeader, title: 'Vehicle' }} />
         <Stack.Screen name="trips/new" options={{ ...withHeader, title: 'New trip' }} />
         <Stack.Screen name="trips/[id]" options={{ ...withHeader, title: 'Trip' }} />
+        <Stack.Screen name="start/[id]" options={{ ...withHeader, title: 'Start trip' }} />
+        <Stack.Screen name="manifest/[id]" options={{ ...withHeader, title: 'Passenger list' }} />
       </Stack.Protected>
     </Stack>
   );

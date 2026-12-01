@@ -435,14 +435,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "booking_cutoff_minutes": number,"cancellation_fee_bps": number,"cancellation_fee_cap_paise": number,"cancellation_window_hours": number,"commission_bps": number,"complaint_response_hours": number,"gst_rate_bps": number,"id": boolean,"max_held_seats_per_account": number,"payment_window_minutes": number,"police_verification_max_age_months": number,"refund_after_booking_close": boolean,"seat_hold_minutes": number,"unpaid_hold_block_hours": number,"unpaid_holds_per_trip_limit": number,"updated_at": string,"updated_by": string | null
+                    "booking_cutoff_minutes": number,"cancellation_fee_bps": number,"cancellation_fee_cap_paise": number,"cancellation_window_hours": number,"commission_bps": number,"complaint_response_hours": number,"gst_rate_bps": number,"id": boolean,"max_held_seats_per_account": number,"payment_window_minutes": number,"police_verification_max_age_months": number,"refund_after_booking_close": boolean,"seat_hold_minutes": number,"trip_start_window_minutes": number,"unpaid_hold_block_hours": number,"unpaid_holds_per_trip_limit": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"trip_start_window_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"trip_start_window_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1047,20 +1047,54 @@ isOneToOne: false
 "send_sms_without_provider":
 { Args: { "event": Json }; Returns: Json
                            },
+"share_link_create":
+{ Args: { "p_booking_id": string }; Returns: {
+              "expires_at": string,"token": string
+            }[]
+                           },
+"share_link_revoke":
+{ Args: { "p_booking_id": string }; Returns: undefined
+                           },
+"share_link_view":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"sos_list":
+{ Args: { "p_include_resolved"?: boolean }; Returns: {
+              "acknowledged_at": string,"created_at": string,"driver_name": string,"driver_phone": string,"id": string,"lat": number,"lng": number,"message": string,"raised_by_name": string,"raised_by_phone": string,"resolution_note": string,"resolved_at": string,"status": Database["public"]['Enums']["sos_status"],"trip_id": string,"trip_label": string,"vehicle": string
+            }[]
+                           },
+"sos_raise":
+{ Args: { "p_booking_id": string,"p_lat": number,"p_lng": number,"p_message"?: string }; Returns: string
+                           },
 "trip_cancel":
 { Args: { "p_reason": string,"p_trip_id": string,"p_user_id": string }; Returns: {
               "booking_id": string,"refund_id": string,"refund_paise": number
             }[]
+                           },
+"trip_end":
+{ Args: { "p_trip_id": string }; Returns: undefined
                            },
 "trip_listing":
 { Args: { "p_trip_id": string }; Returns: {
               "booking_closes_at": string,"compare_at_fare_paise": number,"departure_at": string,"dest_city": string,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"has_ac": boolean,"is_own_trip": boolean,"is_return_deal": boolean,"layout_code": string,"notes": string,"origin_city": string,"registration_number": string,"status": Database["public"]['Enums']["trip_status"],"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
             }[]
                            },
+"trip_live":
+{ Args: { "p_trip_id": string }; Returns: Json
+                           },
+"trip_locations_add":
+{ Args: { "p_points": Json,"p_trip_id": string }; Returns: number
+                           },
+"trip_manifest":
+{ Args: { "p_trip_id": string }; Returns: Json
+                           },
 "trip_seat_map":
 { Args: { "p_trip_id": string }; Returns: {
               "col_no": number,"price_paise": number,"row_no": number,"seat_class": Database["public"]['Enums']["seat_class"],"seat_code": string,"seat_id": string,"seat_no": number,"state": string,"women_only": boolean
             }[]
+                           },
+"trip_start":
+{ Args: { "p_selfie_path": string,"p_trip_id": string }; Returns: undefined
                            },
 "unpaid_hold_accounts":
 { Args: { "p_days"?: number }; Returns: {

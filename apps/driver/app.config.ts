@@ -6,13 +6,19 @@ import type { ExpoConfig } from 'expo/config';
 const rootEnv = join(__dirname, '..', '..', '.env');
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+/**
+ * The EAS project for development builds (D76). Empty until `eas init`
+ * creates the project; paste the ID it prints here (it is not a secret).
+ */
+const EAS_PROJECT_ID = '';
+
 /** Working ID until the client's domain is confirmed (D40, README pre-release checklist). */
 const APP_ID = 'in.routo.partner';
 
 /**
  * Routo Partner, the driver app. It shares the driver's location in the
  * background while a trip is in progress (D42), with the notification Android
- * requires. Tracking itself is built in Phase 6.
+ * requires (Phase 6, D77).
  */
 const LOCATION_REASON =
   'Routo Partner shares your location with your passengers and Routo while a trip is in progress, including when the app is in the background.';
@@ -40,6 +46,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    // A development build (D76): background location cannot run in Expo Go.
+    'expo-dev-client',
     [
       // KYC: photos of documents and of the driver. No microphone: nothing here records video.
       'expo-image-picker',
@@ -65,6 +73,7 @@ const config: ExpoConfig = {
   extra: {
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
+    ...(EAS_PROJECT_ID !== '' && { eas: { projectId: EAS_PROJECT_ID } }),
   },
 };
 

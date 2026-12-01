@@ -21,7 +21,7 @@ One phone number is one account in both apps. The brief is in [docs/BRIEF.md](do
 | 3 | Driver KYC and trip creation (Routo Partner, admin approval) | Done, ready to try |
 | 4 | Search, seat map, seat holds (Routo) | Done, ready to try |
 | 5 | Payments, cancellations, refunds | Done, ready to try with Razorpay test keys |
-| 6 | Manifest, live tracking, SOS | |
+| 6 | Manifest, live tracking, SOS | Done, ready to try (Routo Partner needs its development build) |
 | 7 | Admin dashboard | |
 | 8 | Payouts and polish, store listings | |
 
@@ -100,6 +100,7 @@ pnpm test:e2e           # sign-in, KYC, trips, search, holds and payments end to
 
 - [passenger-flow.test.ts](e2e/passenger-flow.test.ts): Phase 4 with the code Routo runs. Two passengers (+91 99999 00007 and 00008) sign in, search, open the seat map and go for the same seat at the same moment: exactly one gets it. Then a hold, the other passenger seeing the seats taken, letting a hold go, and women-only neighbours.
 
+- [trips-flow.test.ts](e2e/trips-flow.test.ts): Phase 6 with the apps' code: bookings closing, the passenger list, a selfie uploaded to Storage, the trip started, location shared, the passenger and the family page following it, an SOS, and the trip ended with the driver's earnings in the ledger. The ledger cannot be edited, so each run leaves its new accounts behind.
 - [payments-flow.test.ts](e2e/payments-flow.test.ts): Phase 5. The payments Edge Function's handling runs against the local stack with a stand-in for Razorpay: paying, a forged signature, a failed payment, a payment that arrives after the seats went to someone else, the webhook arriving twice, cancelling with a refund, a refund Razorpay does not take, and a driver cancelling a trip. It also calls the deployed function with a real sign-in.
 
 It can be run repeatedly. Most files delete the users they create. Accounts that have acted appear in `audit_log`, which is append-only and keeps them, so `partner-flow` instead reuses +91 99999 00006 and `partner-flow-admin@routo.test` and clears what its last run left. `passenger-flow` reuses 00007 and 00008 and clears their bookings.
@@ -120,6 +121,7 @@ What the tests prove, by file:
 - [kyc.test.ts](supabase/tests/kyc.test.ts): who may upload, read and delete KYC files; what a driver must upload before sending KYC for review; the audit trail of every review, which holds no personal data.
 - [create-trip.test.ts](supabase/tests/create-trip.test.ts): `create_trip()` and `publish_trip()`: stops, seat prices, drafts, and the reason given for each refusal.
 - [search.test.ts](supabase/tests/search.test.ts): `search_trips()`: hubs, the Indian date of the pickup, "anywhere in Delhi", direction, closed and full trips, and seats freed by a lapsed hold.
+- [trips-live.test.ts](supabase/tests/trips-live.test.ts): bookings closing and the frozen passenger list, starting with a selfie, location while the trip runs, family links, SOS, and ending a trip with the ledger entries of D8.
 - [payments.test.ts](supabase/tests/payments.test.ts): paying (orders, the payment window, confirming once, late and duplicate payments), cancelling under rule 8 with the fee maths matching `packages/shared`, a driver cancelling a trip, the hold limits of D67, the staff reports, and that only the server can call the payment functions.
 - [holds.test.ts](supabase/tests/holds.test.ts): `hold_seats()`: all or none, expiry, letting go, replacing a hold, every refusal, women-only neighbours by layout, races of 8 passengers for one seat and of overlapping groups, hidden registration numbers, and the fare split matching `packages/shared`.
 
@@ -179,6 +181,28 @@ What to expect:
 
 In Expo Go, the apps show Expo Go's icon and name. Their own names, icons and permissions appear in a development build (`pnpm --filter @routo/passenger exec expo run:android`, which needs Android Studio). Background location and the map need that build too; they are used from Phase 6.
 
+## Install Routo Partner's development build (Phase 6)
+
+Starting a trip shares the driver's location in the background, which Expo Go cannot do. Routo Partner therefore needs its own app on the phone, built once with EAS Build (D76). Routo itself stays in Expo Go.
+
+1. Create a free account at https://expo.dev (Sign up). No payment details are needed for development builds.
+2. In a terminal:
+   ```bash
+   cd apps/driver
+   npx eas-cli@latest login            # your Expo account
+   npx eas-cli@latest init             # creates the project "routo-partner" in your account
+   ```
+   `init` prints a project ID and says it cannot write it into `app.config.ts`. Paste the ID into `EAS_PROJECT_ID` at the top of `apps/driver/app.config.ts`.
+3. Build:
+   ```bash
+   npx eas-cli@latest build --profile development --platform android
+   ```
+   Answer **Yes** when asked to generate a new Android keystore. The build runs on Expo's servers; on the free plan it can wait in a queue, usually 10 to 30 minutes. It ends with a link and a QR code.
+4. On the phone, open the link (or scan the QR code), download the APK and install it. Android asks to allow installing apps from the browser: allow it for this install.
+5. On the laptop, run `pnpm driver` as before. Open **Routo Partner** (the newly installed app, not Expo Go). It finds the laptop on the same Wi-Fi; if not, scan the QR code in the terminal with the phone's camera.
+
+Rebuild only when native libraries change (`npx eas-cli build` again). Code changes reach the app straight from `pnpm driver`, as with Expo Go.
+
 ## Try payments (Razorpay test mode)
 
 Payments need Razorpay **test** keys; no real money moves. Without them, Routo says "Payments are not set up on this server yet." when you tap Pay.
@@ -188,7 +212,7 @@ Payments need Razorpay **test** keys; no real money moves. Without them, Routo s
 3. Restart the local stack (`pnpm db:stop`, then `pnpm db:start`) so the Edge Functions read them.
 4. In Routo, hold seats and tap **Pay**. Razorpay Checkout opens in test mode: choose netbanking and **Success**, or UPI with the ID `success@razorpay`. The booking is confirmed and shows the car's registration number.
 
-Razorpay's webhook cannot reach a laptop, so locally the app's own report confirms each payment. On a hosted project, add a webhook in the Razorpay dashboard (test mode) to `https://<project>.supabase.co/functions/v1/razorpay-webhook` for `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`, and set its secret as `RAZORPAY_WEBHOOK_SECRET`. The steps to try on a phone are in [docs/phone-test-phase-5.md](docs/phone-test-phase-5.md).
+Razorpay's webhook cannot reach a laptop, so locally the app's own report confirms each payment. On a hosted project, add a webhook in the Razorpay dashboard (test mode) to `https://<project>.supabase.co/functions/v1/razorpay-webhook` for `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`, and set its secret as `RAZORPAY_WEBHOOK_SECRET`. The steps to try on a phone are in [docs/phone-test-phases-5-6.md](docs/phone-test-phases-5-6.md).
 
 ## Review drivers in the admin dashboard
 
@@ -224,6 +248,9 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 - Check every hub pin on a map. The seed coordinates are approximate.
 - Build the account deletion flow and set the retention period for bookings, payments and payouts (D62), with legal advice on how long each must be kept.
 - Serve the admin dashboard over HTTPS only, on a domain that is not indexed. Its pages already send `no-store`, `noindex` and `no-referrer`.
+- Choose a map tile provider for Routo's map and the family page; OpenStreetMap's own tiles are not for production (D79).
+- Decide who watches SOS alerts, and add a phone or SMS alert for new ones (D81).
+- Serve the family tracking page (/track) on a public domain apart from the staff dashboard, and set `EXPO_PUBLIC_TRACKING_URL` (D80).
 - Decide who at Routo reviews KYC and how they check each document (for example against the Parivahan and state police portals). The dashboard shows the documents; the checks are people's work.
 - Set each route's reference fare in the admin dashboard. Until it is set, no trip on that route can be a return deal.
 - Confirm the GST rate with a CA (`platform_settings.gst_rate_bps`, default 5%).
