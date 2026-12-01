@@ -19,6 +19,9 @@ export const colors = {
   /** Waiting for someone else, such as a review. */
   waiting: '#8A5A00',
   waitingSoft: '#FFF4DB',
+  /** Seats kept for women beside a woman who asked for it (D65). */
+  women: '#B4306A',
+  womenSoft: '#FCE8F1',
   /** Routo Partner's darker surface, so the two apps are told apart at a glance. */
   partnerSurface: '#10201C',
 } as const;

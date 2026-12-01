@@ -609,6 +609,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"seat_layout_neighbours": {
+                  Row: {
+                    "layout_id": string,"seat_a": string,"seat_b": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "layout_id": string,"seat_a": string,"seat_b": string
+                  }
+                  Update: {
+                    "layout_id"?: string,"seat_a"?: string,"seat_b"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "seat_layout_neighbours_a_fkey"
+      columns: ["layout_id","seat_a"]
+isOneToOne: false
+      referencedRelation: "seat_layout_seats"
+      referencedColumns: ["layout_id","seat_code"]
+    },{
+      foreignKeyName: "seat_layout_neighbours_b_fkey"
+      columns: ["layout_id","seat_b"]
+isOneToOne: false
+      referencedRelation: "seat_layout_seats"
+      referencedColumns: ["layout_id","seat_code"]
+    },{
+      foreignKeyName: "seat_layout_neighbours_layout_id_fkey"
+      columns: ["layout_id"]
+isOneToOne: false
+      referencedRelation: "seat_layouts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"seat_layout_seats": {
                   Row: {
                     "col_no": number,"layout_id": string,"row_no": number,"seat_class": Database["public"]['Enums']["seat_class"],"seat_code": string,"seat_no": number
@@ -956,14 +988,35 @@ isOneToOne: false
             "create_trip":
 { Args: { "p_base_seat_price_paise": number,"p_departure_at": string,"p_drop_hub_ids": (string)[],"p_is_return_deal"?: boolean,"p_notes"?: string,"p_pickup_hub_ids": (string)[],"p_publish"?: boolean,"p_route_id": string,"p_seat_adjustments"?: Json,"p_vehicle_id": string }; Returns: string
                            },
+"hold_seats":
+{ Args: { "p_drop_stop_id": string,"p_passengers": Json,"p_pickup_stop_id": string,"p_trip_id": string }; Returns: string
+                           },
 "my_account":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "publish_trip":
 { Args: { "p_trip_id": string }; Returns: undefined
                            },
+"release_hold":
+{ Args: { "p_booking_id": string }; Returns: undefined
+                           },
+"search_trips":
+{ Args: { "p_date": string,"p_from_hub_ids": (string)[],"p_passengers"?: number,"p_to_hub_ids": (string)[] }; Returns: {
+              "booking_closes_at": string,"compare_at_fare_paise": number,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"drop_at": string,"drop_hub_name": string,"drop_stop_id": string,"has_ac": boolean,"is_return_deal": boolean,"layout_code": string,"max_price_paise": number,"min_price_paise": number,"pickup_at": string,"pickup_hub_name": string,"pickup_stop_id": string,"seats_left": number,"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
+            }[]
+                           },
 "send_sms_without_provider":
 { Args: { "event": Json }; Returns: Json
+                           },
+"trip_listing":
+{ Args: { "p_trip_id": string }; Returns: {
+              "booking_closes_at": string,"compare_at_fare_paise": number,"departure_at": string,"dest_city": string,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"has_ac": boolean,"is_return_deal": boolean,"layout_code": string,"notes": string,"origin_city": string,"registration_number": string,"status": Database["public"]['Enums']["trip_status"],"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
+            }[]
+                           },
+"trip_seat_map":
+{ Args: { "p_trip_id": string }; Returns: {
+              "col_no": number,"price_paise": number,"row_no": number,"seat_class": Database["public"]['Enums']["seat_class"],"seat_code": string,"seat_id": string,"seat_no": number,"state": string,"women_only": boolean
+            }[]
                            }
           }
           Enums: {

@@ -17,7 +17,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button, Card, ChoiceChips, ErrorBanner, Row, Screen, Stack, TextField } from './components.tsx';
 import { colors } from './theme.ts';
 
-const GENDER_CHOICES = [
+export const GENDER_CHOICES = [
   { value: 'female', label: 'Female' },
   { value: 'male', label: 'Male' },
   { value: 'other', label: 'Other' },

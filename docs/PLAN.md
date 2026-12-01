@@ -32,7 +32,7 @@ Nothing used by both apps is written twice.
 | --- | --- | --- |
 | `packages/shared` | Platform-free TypeScript only: database types, zod schemas, fare, cancellation and commission maths, phone and account helpers, and which screen a signed-in person should see. | Both apps, the admin dashboard, Edge Functions, tests |
 | `packages/ui` | UI only: theme (colours, type, spacing from the mockups), components (buttons, cards, fields, OTP input; later the seat map and hub picker), and the screens both apps show, such as sign-in and profile. Screens take their data and actions as props and call no server. | Both apps |
-| `packages/mobile` | The React Native clients: Supabase with the session in the phone's secure storage and the signed-in account (Phase 2b), the MapLibre map (Phase 4), Razorpay checkout (Phase 5). | Both apps |
+| `packages/mobile` | The React Native clients: Supabase with the session in the phone's secure storage and the signed-in account (Phase 2b), Routo Partner's KYC and trip calls (Phase 3), Routo's search and seat holds (Phase 4), Razorpay checkout (Phase 5), the MapLibre map (Phase 6, D66). | Both apps |
 
 `packages/shared` must stay free of React Native, because the admin dashboard (Next.js) and Edge Functions (Deno) import it too. A test will fail if it ever imports `react-native` or an `expo-*` package.
 
@@ -40,7 +40,7 @@ Each app is then mostly its own screens and navigation, wiring `ui` to `mobile`,
 
 ## Phases
 
-Phases 1, 2, 2b and 3 are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile; driver KYC, vehicles and trip creation in Routo Partner, with KYC review in the admin dashboard.
+Phases 1, 2, 2b, 3 and 4 are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile; driver KYC, vehicles and trip creation in Routo Partner, with KYC review in the admin dashboard; search, the seat map and seat holds in Routo.
 
 | Phase | Scope | Routo | Routo Partner | Admin |
 | --- | --- | --- | --- | --- |
@@ -48,9 +48,9 @@ Phases 1, 2, 2b and 3 are done: schema, RLS and seed; auth and roles on the back
 | 2 | Auth (phone OTP) and roles, backend | | | |
 | **2b** | **App shells.** Both apps created, with names, IDs, placeholder icons and splash screens; `packages/ui` with the theme and shared components; `packages/mobile` with the Supabase client; phone sign-in and profile in both; tab layouts with empty screens. Config tests: Routo declares no background location permission, Routo Partner does, and the IDs differ. | ✓ | ✓ | |
 | **3** | **Driver KYC and trip creation.** Routo Partner: start KYC, upload documents (camera or gallery) to private Storage, send for review, add vehicles with their papers, create trips (route, hubs, time, vehicle, per-seat prices) as drafts or published. Admin: staff sign-in, the KYC queue, document photos, approve or send back with a reason, history from the audit log. | | ✓ | ✓ (approve KYC) |
-| 4 | Search, seat map, seat holds | ✓ | | |
+| **4** | **Search, seat map, seat holds.** Routo: search by from, to, day and passengers, with filters; the seat map with free, taken, women-only and driver seats; passenger names, then an 8-minute hold with a countdown; My Rides. Registration numbers hidden until payment (D63). The map moves to Phase 6 (D66). | ✓ | | |
 | 5 | Payments, cancellations, refunds | ✓ | ✓ (cancel a trip) | |
-| 6 | Manifest, live tracking, SOS | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | |
+| 6 | Manifest, live tracking with the map, SOS | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | |
 | 7 | Admin dashboard | | | ✓ |
 | 8 | Payouts and polish, store listings for both apps | ✓ | ✓ (earnings) | ✓ |
 

@@ -10,4 +10,7 @@ export * from './app-gate.ts';
 export * from './india-time.ts';
 export * from './kyc.ts';
 export * from './trip-form.ts';
+export * from './search.ts';
+export * from './seat-map.ts';
+export * from './hold.ts';
 export type { Database, Json } from './database.types.ts';

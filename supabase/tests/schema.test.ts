@@ -39,20 +39,31 @@ describe('schema', () => {
        where table_schema = 'public' and grantee = 'anon'
        order by table_name`,
     );
+    // Drivers and vehicles are read through search_trips() and trip_listing() (D33).
     expect(rows.map((r) => r.table_name)).toEqual([
       'cities',
-      'drivers',
       'hubs',
       'platform_settings',
       'route_hubs',
       'routes',
+      'seat_layout_neighbours',
       'seat_layout_seats',
       'seat_layouts',
-      'trip_seats',
       'trip_stops',
       'trips',
-      'vehicles',
     ]);
+  });
+
+  it('shows anon every seat column except the booking that holds it', async () => {
+    const rows = await sql<{ column_name: string }>(
+      `select column_name from information_schema.column_privileges
+       where table_schema = 'public' and table_name = 'trip_seats' and grantee = 'anon' and privilege_type = 'SELECT'
+       order by column_name`,
+    );
+    const columns = rows.map((r) => r.column_name);
+    expect(columns).toContain('status');
+    expect(columns).toContain('price_paise');
+    expect(columns).not.toContain('booking_id');
   });
 
   it('keeps the shared enum lists in step with the database', async () => {
