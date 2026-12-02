@@ -257,7 +257,7 @@ The client's new brand and design system ("Doorway UI/UX design system v1.0", wi
 - **No arrival estimate ("8 min away"):** none is computed. Tracking shows the scheduled times and a three-step progress bar (Pickup, On the road, Arrived) driven by the trip's real state.
 - **No made-up rating ("4.8 (2.4k)"):** until ratings exist (Phase 8) a driver shows "New on Doorway".
 - **"Verified driver"** is shown because it is true: only KYC-approved drivers can list trips.
-- **No Call button on the driver card:** passengers are not given the driver's number. The card has Share (the family link) and SOS. **Confirm before launch:** masked calling, through a number that hides both sides, is the usual way to add it.
+- **No Call button on the driver card:** passengers are not given the driver's number. The card has Share (the family link) and SOS. *Decided 2 Dec:* masked calling is added before launch (D96).
 - **No people's photos:** drivers appear as initials, because the only photo of a driver is their private KYC photo.
 - **Seat by seat only up to 6 passenger seats (rules 1 and 2).** The mockup prices a minibus per seat. The rides list instead has a **Tempo travellers** chip that explains they are booked as a whole vehicle, which is not offered yet, and lists no fake results.
 - **The tabs stay Home, Bookings, Messages, Profile.** "My Rides" is renamed Bookings, as in the mockup. The mockup's "Explore" tab had no content. Messages remains the brief's placeholder.
@@ -268,6 +268,7 @@ The client's new brand and design system ("Doorway UI/UX design system v1.0", wi
 - the app icon and mark were redrawn as a vector ([design/doorway-mark.svg](design/doorway-mark.svg)), because the mockup's icon is about 130 pixels, too small for a 1024-pixel app icon. The wordmark is cut from the logo file. Both are replaced by the designer's master files when they exist.
 
 **D95. Phase 9's connected journey has static design screens now, with no booking logic.** In development builds only, Profile has "Design preview: connected journey". It shows an itinerary of two rides with a change at Haldwani Bus Stand, the wait between them, each leg's price and the total, then the confirmation. The data is fixed sample data in [preview-data.ts](packages/ui/src/preview-data.ts), and the total is computed from the legs. What happens when a connection is missed is decided in Phase 9.
+**D96. Passengers and drivers call each other through masked numbers, before launch; not built yet.** A passenger with a confirmed booking can call the driver, and the driver can call the trip's booked passengers, from 2 hours before departure until the trip ends. A masking provider such as Exotel connects the call, so neither side ever sees the other's real number. The provider sits behind an interface, like the SMS provider (D38, D82): one place to plug it in, and the apps never hold a number. **The client chooses the provider.** Until it is built, the driver card shows Share and SOS only (D93).
 
 ## Tooling
 

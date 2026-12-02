@@ -66,4 +66,5 @@ Phase 2b is new. It is proposed as its own stop so the two shells, the shared UI
 - Two listings under one Play Console developer account, each with its own privacy policy and Data safety form.
 - Doorway Partner needs Google Play's background location declaration, with a short video showing why tracking runs during a trip. Doorway needs none.
 - Real SMS: MSG91 in the `send-sms` Edge Function, behind the Send SMS hook, for sign-in codes and SOS texts (D38, D82).
+- Masked calling between passengers and drivers, from 2 hours before departure until the trip ends, through a provider the client chooses (such as Exotel), behind an interface (D96).
 - The final icons, and the package IDs once the client's domain is confirmed (permanent after the first upload).

@@ -19,7 +19,7 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
  * The EAS project for development builds (D76). Empty until `eas init`
  * creates the project; paste the ID it prints here (it is not a secret).
  */
-const EAS_PROJECT_ID = '';
+const EAS_PROJECT_ID: string = '477ede34-78ab-45ba-bd9f-48ecf3f704fd';
 
 /** Working ID until the client's domain is confirmed (D40, README pre-release checklist). */
 const APP_ID = 'in.routo.partner';
