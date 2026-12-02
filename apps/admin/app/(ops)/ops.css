@@ -380,12 +380,47 @@ section.panel.open h2 {
   padding: 0;
 }
 
+/* The journey line (D92): times on the left, the stops on one teal rail, filled dots for pickups
+   and rings for drops. The same drawing as the apps' JourneyLine. */
 .stops li {
+  position: relative;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--rule);
+  grid-template-columns: 56px 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 44px;
+}
+
+.stops li::before {
+  content: '';
+  position: absolute;
+  left: calc(56px + 12px + 11px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+}
+
+.stops li:first-child::before {
+  top: 50%;
+}
+
+.stops li:last-child::before {
+  bottom: 50%;
+}
+
+.stop-dot {
+  position: relative;
+  justify-self: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.stop-dot.drop {
+  background: var(--surface);
+  border: 2.5px solid var(--accent);
 }
 
 /* ---------- search and day picker ---------- */

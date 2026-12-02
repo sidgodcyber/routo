@@ -19,7 +19,7 @@
   --active: #d9ebe8;
   --border: #d7e3e1;
   --rule: #e6efee;
-  --control: #b9ccc9;
+  --control: #c9d8d6;
   --text: #10264a;
   --muted: #55606f;
   --faint: #5d6877;
@@ -104,8 +104,10 @@ img {
   font-variant-numeric: tabular-nums;
 }
 
+/* IDs, booking codes and number plates: the text face with lined-up figures, so the brief's two typefaces stay two. */
 .mono {
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .muted {
@@ -345,8 +347,8 @@ img {
 
 .queue .line2 {
   color: var(--muted);
-  font-size: var(--fs-small);
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   margin-top: 2px;
 }
 
@@ -895,7 +897,7 @@ img {
 }
 
 .sos-item {
-  border: 1px solid var(--control);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px 20px;
   display: flex;

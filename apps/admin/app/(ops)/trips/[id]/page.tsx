@@ -122,6 +122,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
               {t.stops.map((s) => (
                 <li key={`${s.kind}-${s.hub}`}>
                   <span className="num">{indiaTime(new Date(s.at))}</span>
+                  <span className={s.kind === 'pickup' ? 'stop-dot' : 'stop-dot drop'} aria-hidden="true" />
                   <span>{s.hub}</span>
                   <span className="muted">{s.kind === 'pickup' ? 'Pickup' : 'Drop'}</span>
                 </li>
