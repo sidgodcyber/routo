@@ -1,5 +1,5 @@
 import { submitKyc, useAction, useSession } from '@routo/mobile';
-import { kycChecklist, readyToSubmit } from '@routo/shared';
+import { BRAND, kycChecklist, readyToSubmit } from '@routo/shared';
 import { AppText, Button, Card, ErrorBanner, LoadingScreen, Screen, StatusBadge } from '@routo/ui';
 import { type Href, useRouter } from 'expo-router';
 import { DocumentChecklist } from '../components/document-checklist.tsx';
@@ -38,11 +38,11 @@ export default function Documents() {
       <Card>
         <StatusBadge {...KYC_STATUS[status]} />
         {status === 'rejected' && data.driver.kyc_rejection_reason !== null && (
-          <AppText>Routo says: {data.driver.kyc_rejection_reason}</AppText>
+          <AppText>{BRAND.name} says: {data.driver.kyc_rejection_reason}</AppText>
         )}
         <AppText tone="muted">
           {status === 'submitted'
-            ? 'Routo is checking these. You will see the result here.'
+            ? `${BRAND.name} is checking these. You will see the result here.`
             : status === 'approved'
               ? 'You are verified. Keep these up to date: a trip cannot be listed after a document expires.'
               : 'Upload all three, then send them for review.'}

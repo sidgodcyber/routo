@@ -14,7 +14,7 @@ import {
 } from '@routo/shared';
 import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { AppText, Button, Card, ChoiceChips, ErrorBanner, Row, Screen, Stack, TextField } from './components.tsx';
+import { AppText, Avatar, Button, Card, ChoiceChips, ErrorBanner, ListRow, Screen, Stack, TextField, Wordmark } from './components.tsx';
 import { colors } from './theme.ts';
 
 export const GENDER_CHOICES = [
@@ -50,11 +50,11 @@ export function MessageScreen({
 }) {
   return (
     <Screen>
-      <Card>
-        <AppText variant="heading">{title}</AppText>
-        <AppText tone="muted">{body}</AppText>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 12, paddingHorizontal: 8 }}>
+        <AppText variant="title">{title}</AppText>
+        <AppText tone="secondary">{body}</AppText>
         {actionLabel !== undefined && onAction !== undefined && <Button label={actionLabel} onPress={onAction} />}
-      </Card>
+      </View>
     </Screen>
   );
 }
@@ -63,6 +63,8 @@ export type SignInStepView = 'phone' | 'code';
 
 export interface PhoneSignInProps {
   appName: string;
+  /** A word after the wordmark, such as "Partner". */
+  brandLabel?: string;
   tagline: string;
   step: SignInStepView;
   /** The ten-digit number the code was sent to, shown on the code step. */
@@ -78,11 +80,11 @@ export interface PhoneSignInProps {
 export function PhoneSignInScreen(props: PhoneSignInProps) {
   return (
     <Screen>
-      <View style={{ gap: 4, paddingTop: 32 }}>
-        <AppText variant="title">{props.appName}</AppText>
-        <AppText tone="muted">{props.tagline}</AppText>
+      <View style={{ gap: 12, paddingTop: 40, paddingBottom: 16 }}>
+        <Wordmark height={36} name={props.appName.replace(/ Partner$/, '')} {...(props.brandLabel !== undefined && { label: props.brandLabel })} />
+        <AppText tone="secondary">{props.tagline}</AppText>
       </View>
-      <Card>{props.step === 'phone' ? <PhoneStep {...props} /> : <CodeStep {...props} />}</Card>
+      {props.step === 'phone' ? <PhoneStep {...props} /> : <CodeStep {...props} />}
     </Screen>
   );
 }
@@ -103,7 +105,7 @@ function PhoneStep({ busy, error, onSubmitPhone }: PhoneSignInProps) {
 
   return (
     <Stack>
-      <AppText variant="heading">Sign in with your mobile number</AppText>
+      <AppText variant="title">Sign in with your mobile number</AppText>
       <TextField
         label="Mobile number"
         prefix="+91"
@@ -139,7 +141,7 @@ function CodeStep({ phone, busy, error, onSubmitCode, onChangeNumber, onResendCo
 
   return (
     <Stack>
-      <AppText variant="heading">Enter the code</AppText>
+      <AppText variant="title">Enter the code</AppText>
       <AppText tone="muted">Sent by SMS to {formatIndianMobile(phone)}.</AppText>
       <TextField
         label="6-digit code"
@@ -191,7 +193,7 @@ export function ProfileFormScreen({ title, intro, initial, submitLabel, busy, er
     <Screen>
       <View style={{ gap: 4 }}>
         <AppText variant="title">{title}</AppText>
-        <AppText tone="muted">{intro}</AppText>
+        <AppText tone="secondary">{intro}</AppText>
       </View>
       <Card>
         <TextField
@@ -213,7 +215,7 @@ export function ProfileFormScreen({ title, intro, initial, submitLabel, busy, er
         />
       </Card>
       <Card>
-        <AppText variant="label">Emergency contact (optional)</AppText>
+        <AppText variant="heading">Emergency contact (optional)</AppText>
         <AppText variant="small" tone="muted">
           Someone we can call if you raise an SOS during a ride.
         </AppText>
@@ -250,21 +252,27 @@ export interface AccountScreenProps {
   busy: boolean;
   onEditProfile: () => void;
   onSignOut: () => void;
-  /** What this app adds to the profile, such as Routo Partner's documents and vehicles. */
+  /** What this app adds to the profile, such as the partner app's documents and vehicles. */
   children?: ReactNode;
 }
 
 export function AccountScreen({ account, note, busy, onEditProfile, onSignOut, children }: AccountScreenProps) {
+  const name = account.full_name ?? 'Your profile';
   return (
     <Screen>
-      <AppText variant="title">Profile</AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 8 }}>
+        <Avatar name={name} large />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="title">{name}</AppText>
+          <AppText tone="secondary">{account.phone === null ? 'No mobile number' : formatIndianMobile(account.phone)}</AppText>
+        </View>
+      </View>
       <Card>
-        <Row label="Name" value={account.full_name ?? 'Not set'} />
-        <Row label="Mobile number" value={account.phone === null ? 'Not set' : formatIndianMobile(account.phone)} />
-        <Row label="Gender" value={account.gender === null ? 'Not set' : (GENDER_LABELS[account.gender] ?? account.gender)} />
-        <Row
-          label="Emergency contact"
-          value={
+        <ListRow icon="person-outline" title="Gender" detail={account.gender === null ? 'Not set' : (GENDER_LABELS[account.gender] ?? account.gender)} />
+        <ListRow
+          icon="call-outline"
+          title="Emergency contact"
+          detail={
             account.emergency_contact_name === null || account.emergency_contact_phone === null
               ? 'Not set'
               : `${account.emergency_contact_name}, ${formatIndianMobile(account.emergency_contact_phone)}`

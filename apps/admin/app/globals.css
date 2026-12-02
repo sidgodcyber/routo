@@ -1,8 +1,10 @@
 /*
- * Routo operations: the "framed sheet" app style (seed 1408558097), on Routo's colours.
- * One tinted frame (Routo's green-grey ground) holds the sidebar; the work sits on a white
- * sheet inset 8px from the window, 1px edge, 16px corners, no shadow. Brand green is the one
- * primary action and the 2px tab underline; status pills are the only other colour.
+ * Doorway Operations: the "framed sheet" app style (seed 1408558097), on Doorway's design
+ * system (D90): the frame is Mist, the work sits on a white sheet inset 8px from the window,
+ * 1px edge, 16px corners, no shadow. Midnight Navy is the one primary action, Deep Teal the 2px
+ * tab underline and the data accent; status pills are the only other colour. Headings in
+ * Manrope, everything else in Inter. Tints of Mist (raised, active, rule) are the only
+ * derived colours; no orange, no purple.
  *
  * Grid arithmetic at 1440: frame 1440 = sidebar 228 + sheet 1196 + inset 8 + 8 (left gap to the
  * sheet is the sidebar's own edge). Sheet content = 1196 - 2 x 24 padding = 1148. Document cards:
@@ -10,30 +12,34 @@
  */
 
 :root {
-  --frame: #f2f4f3;
+  /* Doorway: Midnight Navy #10264A, Deep Teal #168C88, Mint #72C9BC, Mist #EAF4F3, Slate #26364C. */
+  --frame: #eaf4f3;
   --surface: #ffffff;
-  --raised: #f7f9f8;
-  --active: #e3e8e6;
-  --border: #e3e7e5;
-  --rule: #eef1f0;
-  --control: #cdd5d2;
-  --text: #14201c;
-  --muted: #55625d;
-  --faint: #66716d;
-  --primary: #0b4d3f;
-  --primary-hover: #083a30;
+  --raised: #f4f9f8;
+  --active: #d9ebe8;
+  --border: #d7e3e1;
+  --rule: #e6efee;
+  --control: #b9ccc9;
+  --text: #10264a;
+  --muted: #55606f;
+  --faint: #5d6877;
+  --primary: #10264a;
+  --primary-hover: #0a1a35;
   --primary-ink: #ffffff;
-  --accent: #14a38b;
-  --positive: #247b50;
-  --pill-neutral-bg: #eef1f0;
-  --pill-neutral-ink: #3d4844;
-  --pill-positive-bg: #dcfae5;
-  --pill-positive-ink: #04250e;
-  --pill-negative-bg: #ffedea;
-  --pill-negative-ink: #831c1e;
-  --pill-warning-bg: #fffbeb;
-  --pill-warning-ink: #92400e;
-  --negative: #c4242a;
+  --accent: #168c88;
+  --accent-ink: #0f6e6b;
+  --mint: #72c9bc;
+  --positive: #0f6e6b;
+  --pill-neutral-bg: #eef3f3;
+  --pill-neutral-ink: #26364c;
+  --pill-positive-bg: #eaf4f3;
+  --pill-positive-ink: #0f6e6b;
+  --pill-negative-bg: #fdecea;
+  --pill-negative-ink: #8f1d14;
+  --pill-warning-bg: #eaf4f3;
+  --pill-warning-ink: #10264a;
+  --notice-border: #c7e1dd;
+  --negative: #b42318;
 
   --radius-sheet: 16px;
   --radius-card: 10px;
@@ -699,7 +705,7 @@ img {
 .notice {
   padding: 10px 14px;
   margin-bottom: var(--gap);
-  border: 1px solid #fde68a;
+  border: 1px solid var(--notice-border);
   border-radius: 8px;
   background: var(--pill-warning-bg);
   color: var(--pill-warning-ink);
@@ -1019,4 +1025,13 @@ img {
 .track .leaflet-container,
 .track .leaflet-container .leaflet-control-attribution {
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Doorway's heading face (D90): Manrope for page and section titles and the wordmark. */
+h1,
+h2,
+.brand-name,
+.track-sheet h1 {
+  font-family: var(--font-heading), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.01em;
 }

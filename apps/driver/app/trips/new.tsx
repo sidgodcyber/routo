@@ -1,6 +1,5 @@
 import { type TripFormData, type VehicleRecord, createTrip, fetchTripFormData, friendlyError, useAction, useSession } from '@routo/mobile';
-import {
-  type TripFormErrors,
+import { BRAND, type TripFormErrors,
   type TripFormInput,
   formatINR,
   formatRegistration,
@@ -8,8 +7,7 @@ import {
   parseTripForm,
   stopSchedule,
   tripEarnings,
-  upcomingDays,
-} from '@routo/shared';
+  upcomingDays, } from '@routo/shared';
 import {
   AppText,
   Button,
@@ -259,7 +257,7 @@ function TripForm({
             strong
           />
           <AppText variant="small" tone="muted">
-            "You get" is the seat price less GST and Routo's commission, paid out weekly.
+            "You get" is the seat price less GST and {BRAND.name}'s commission, paid out weekly.
           </AppText>
         </Card>
       )}

@@ -1,6 +1,15 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ExpoConfig } from 'expo/config';
+
+/**
+ * The brand's names come from one file (D89): the name is provisional until
+ * the client's trademark filing, and changes there rename this app.
+ */
+const BRAND = JSON.parse(readFileSync(join(__dirname, '..', '..', 'packages', 'shared', 'src', 'brand.json'), 'utf8')) as {
+  name: string;
+  partnerName: string;
+};
 
 // The Supabase address and anon key come from .env at the repo root.
 const rootEnv = join(__dirname, '..', '..', '.env');
@@ -16,19 +25,17 @@ const EAS_PROJECT_ID = '';
 const APP_ID = 'in.routo.partner';
 
 /**
- * Routo Partner, the driver app. It shares the driver's location in the
+ * The driver app (Doorway Partner). It shares the driver's location in the
  * background while a trip is in progress (D42), with the notification Android
  * requires (Phase 6, D77).
  */
-const LOCATION_REASON =
-  'Routo Partner shares your location with your passengers and Routo while a trip is in progress, including when the app is in the background.';
+const LOCATION_REASON = `${BRAND.partnerName} shares your location with your passengers and ${BRAND.name} while a trip is in progress, including when the app is in the background.`;
 
-const CAMERA_REASON =
-  'Routo Partner uses the camera to photograph your licence, vehicle papers and yourself for verification.';
-const PHOTOS_REASON = 'Routo Partner lets you choose photos of your documents for verification.';
+const CAMERA_REASON = `${BRAND.partnerName} uses the camera to photograph your licence, vehicle papers and yourself for verification.`;
+const PHOTOS_REASON = `${BRAND.partnerName} lets you choose photos of your documents for verification.`;
 
 const config: ExpoConfig = {
-  name: 'Routo Partner',
+  name: BRAND.partnerName,
   slug: 'routo-partner',
   scheme: 'routopartner',
   version: '0.1.0',
@@ -37,7 +44,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   android: {
     package: APP_ID,
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#10201C' },
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#10264A' },
   },
   ios: {
     bundleIdentifier: APP_ID,
@@ -57,7 +64,7 @@ const config: ExpoConfig = {
         microphonePermission: false,
       },
     ],
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#10201C' }],
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#FFFFFF' }],
     [
       'expo-location',
       {

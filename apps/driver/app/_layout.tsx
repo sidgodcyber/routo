@@ -1,6 +1,6 @@
 import { SessionProvider, createRoutoClient, isLoopback, readSupabaseConfig, useSession } from '@routo/mobile';
-import { partnerStep } from '@routo/shared';
-import { LoadingScreen, MessageScreen, colors } from '@routo/ui';
+import { BRAND, partnerStep } from '@routo/shared';
+import { LoadingScreen, MessageScreen, colors, fontFamily, useBrandFonts } from '@routo/ui';
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,6 +16,9 @@ const config = readSupabaseConfig(Constants.expoConfig?.extra);
 const client = config.ok ? createRoutoClient(config.config) : null;
 
 export default function RootLayout() {
+  // The splash stays up until Manrope and Inter are ready, so no screen shows the system font first.
+  const fontsReady = useBrandFonts();
+  if (!fontsReady) return null;
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
@@ -32,7 +35,7 @@ export default function RootLayout() {
 
 function NotSetUp({ problem }: { problem: string }) {
   useEffect(() => void SplashScreen.hideAsync(), []);
-  return <MessageScreen title="Routo Partner is not set up" body={problem} />;
+  return <MessageScreen title={`${BRAND.partnerName} is not set up`} body={problem} />;
 }
 
 /** Screens opened from the tabs get a header with a back button. */
@@ -41,6 +44,7 @@ const withHeader = {
   headerTintColor: colors.primary,
   headerStyle: { backgroundColor: colors.card },
   headerShadowVisible: false,
+  headerTitleStyle: { fontFamily: fontFamily.headingSemi, color: colors.primary },
 } as const;
 
 /** Signed out: sign-in. New account: profile. Not a driver yet: onboarding. Otherwise the tabs (partnerStep in packages/shared). */

@@ -9,7 +9,9 @@ import {
 } from '@routo/mobile';
 import {
   BOOKING_STAGE_LABEL,
+  BRAND,
   bookingStage,
+  durationLabel,
   formatDayLabel,
   formatINR,
   formatRegistration,
@@ -17,10 +19,32 @@ import {
   indiaDate,
   indiaTime,
 } from '@routo/shared';
-import { AppText, Button, Card, ErrorBanner, LoadingScreen, MessageScreen, Screen, Stack, StatusBadge, ValueRow } from '@routo/ui';
+import {
+  AppText,
+  BottomBar,
+  Button,
+  Card,
+  ErrorBanner,
+  Icon,
+  JourneyLine,
+  LoadingScreen,
+  MessageScreen,
+  Notice,
+  PriceTag,
+  Screen,
+  Stack,
+  StatusBadge,
+  ValueRow,
+  VehicleThumb,
+  VerifiedBadge,
+  colors,
+  radius,
+  spacing,
+  type,
+} from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLoad, useNow } from '../../lib/use-load.ts';
 
 interface Vehicle {
@@ -31,7 +55,7 @@ interface Vehicle {
   driver_name: string;
 }
 
-/** A booking or hold: the countdown while seats are held, paying, the car once paid, and cancelling. */
+/** A booking or hold: the countdown while seats are held, paying, the confirmation once paid, and cancelling. */
 export default function Booking() {
   const router = useRouter();
   const { client } = useSession();
@@ -72,85 +96,19 @@ export default function Booking() {
   const badge = BOOKING_STAGE_LABEL[stage!];
   const pickup = new Date(b.pickup.at);
   const drop = new Date(b.drop.at);
+  const booked = stage === 'confirmed';
 
   return (
-    <Screen>
-      <Stack gap="lg">
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <AppText variant="title">
-            {b.origin} to {b.destination}
-          </AppText>
-          <StatusBadge label={badge.label} tone={badge.tone} />
-        </View>
-
-        {stage === 'held' && left !== null && (
-          <Card>
-            <AppText variant="label">Your seats are held for</AppText>
-            <AppText variant="title">{left.label}</AppText>
-            <AppText tone="muted">Nobody else can take them until then. If you do not pay in time, they are freed for others.</AppText>
-          </Card>
-        )}
-        {stage === 'hold-expired' && (
-          <Card>
-            <AppText variant="label">The hold has ended</AppText>
-            <AppText tone="muted">These seats are free for others again. You can search and choose seats again.</AppText>
-            <Button label="Choose seats again" onPress={() => router.replace({ pathname: '/trip/[id]', params: { id: b.tripId, passengers: String(b.seats.length) } })} />
-          </Card>
-        )}
-        {stage === 'released' && (
-          <Card>
-            <AppText tone="muted">You let these seats go. They are free for others again.</AppText>
-          </Card>
-        )}
-        {stage === 'confirmed' && vehicle.data != null && (
-          <Card>
-            <AppText variant="label">Your car</AppText>
-            {vehicle.data.registration_number !== null && <AppText variant="heading">{formatRegistration(vehicle.data.registration_number)}</AppText>}
-            <AppText tone="muted">
-              {[`${vehicle.data.vehicle_make} ${vehicle.data.vehicle_model}`, vehicle.data.vehicle_color].filter(Boolean).join(', ')} · Driver {vehicle.data.driver_name}
-            </AppText>
-          </Card>
-        )}
-        {stage === 'cancelled' && <Cancelled b={b} />}
-        {(stage === 'confirmed' || stage === 'completed') && (
-          <Card>
-            <Button label="Track your ride" onPress={() => router.push({ pathname: '/track/[id]', params: { id: b.id } })} />
-            {stage === 'confirmed' && (
-              <Button label="SOS" variant="secondary" onPress={() => router.push({ pathname: '/sos', params: { bookingId: b.id } })} />
-            )}
-          </Card>
-        )}
-
-        <Card>
-          <AppText variant="label">{formatDayLabel(indiaDate(pickup))}</AppText>
-          <ValueRow label={`Get on, ${indiaTime(pickup)}`} value={b.pickup.hubName} />
-          <ValueRow label={`Get off, ${indiaTime(drop)}`} value={b.drop.hubName} />
-        </Card>
-
-        <Card>
-          {b.seats.map((s) => (
-            <ValueRow
-              key={s.seatCode}
-              label={`Seat ${s.seatCode}: ${s.passengerName}${s.womenOnlyNeighbours ? ' (women-only neighbours)' : ''}`}
-              value={formatINR(s.pricePaise)}
-            />
-          ))}
-          <ValueRow label="Total" value={formatINR(b.totalPaise)} strong />
-          <AppText variant="small" tone="muted">
-            Includes GST of {formatINR(b.gstPaise)}.
-          </AppText>
-        </Card>
-
-        {stage === 'held' && (
-          <Card>
-            <Button label={`Pay ${formatINR(b.totalPaise)}`} onPress={() => router.push({ pathname: '/pay/[id]', params: { id: b.id } })} />
-            <AppText variant="small" tone="muted">
-              Starting to pay gives you a few more minutes to finish.
-            </AppText>
+    <Screen
+      footer={
+        stage === 'held' ? (
+          <BottomBar>
             <ErrorBanner message={release.error} />
+            <Button label={`Pay ${formatINR(b.totalPaise)}`} onPress={() => router.push({ pathname: '/pay/[id]', params: { id: b.id } })} icon="arrow-forward" />
             <Button
               label="Let these seats go"
               variant="quiet"
+              compact
               busy={release.busy}
               onPress={() =>
                 void release.run(async () => {
@@ -159,14 +117,132 @@ export default function Booking() {
                 })
               }
             />
-          </Card>
-        )}
-        {stage === 'confirmed' && <CancelBooking bookingId={b.id} onCancelled={() => void booking.reload()} />}
+          </BottomBar>
+        ) : undefined
+      }
+    >
+      {booked ? (
+        <View style={styles.confirmed}>
+          <View style={styles.checkCircle}>
+            <Icon name="checkmark" size="lg" color={colors.accentInk} />
+          </View>
+          <AppText variant="display" center>
+            You&apos;re booked
+          </AppText>
+          <AppText tone="secondary" center>
+            {b.origin} to {b.destination}, {formatDayLabel(indiaDate(pickup))}
+          </AppText>
+          <View style={styles.reference}>
+            <AppText variant="caption" tone="muted">
+              Booking reference
+            </AppText>
+            <Text style={[type.heading, styles.code]}>{b.code}</Text>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.titleRow}>
+          <View style={styles.fill}>
+            <AppText variant="title">
+              {b.origin} to {b.destination}
+            </AppText>
+            <AppText tone="secondary">{formatDayLabel(indiaDate(pickup))}</AppText>
+          </View>
+          <StatusBadge label={badge.label} tone={badge.tone} />
+        </View>
+      )}
 
+      {stage === 'held' && left !== null && (
+        <Card soft>
+          <AppText variant="label">Your seats are held for</AppText>
+          <Text style={[type.display, styles.timer]} accessibilityLiveRegion="polite">
+            {left.label}
+          </Text>
+          <AppText variant="small" tone="secondary">
+            Nobody else can take them until then. If you do not pay in time, they are freed for others. Starting to pay gives you a few more minutes.
+          </AppText>
+        </Card>
+      )}
+      {stage === 'hold-expired' && (
+        <Card>
+          <AppText variant="heading">The hold has ended</AppText>
+          <AppText tone="secondary">These seats are free for others again. You can choose seats again.</AppText>
+          <Button label="Choose seats again" onPress={() => router.replace({ pathname: '/trip/[id]', params: { id: b.tripId, passengers: String(b.seats.length) } })} />
+        </Card>
+      )}
+      {stage === 'released' && <Notice>You let these seats go. They are free for others again.</Notice>}
+      {stage === 'cancelled' && <Cancelled b={b} />}
+
+      {booked && vehicle.data != null && (
+        <Card>
+          <View style={styles.vehicleRow}>
+            <VehicleThumb kind="car" />
+            <View style={styles.fill}>
+              <AppText variant="heading">
+                {vehicle.data.vehicle_make} {vehicle.data.vehicle_model}
+              </AppText>
+              {vehicle.data.vehicle_color !== null && (
+                <AppText variant="caption" tone="muted">
+                  {vehicle.data.vehicle_color}
+                </AppText>
+              )}
+              <AppText variant="small" tone="secondary">
+                {vehicle.data.driver_name}
+              </AppText>
+              <VerifiedBadge />
+            </View>
+          </View>
+          {vehicle.data.registration_number !== null && (
+            <View style={styles.plate} accessibilityLabel={`Number plate ${formatRegistration(vehicle.data.registration_number)}`}>
+              <Text style={[type.heading, styles.plateText]}>{formatRegistration(vehicle.data.registration_number)}</Text>
+            </View>
+          )}
+        </Card>
+      )}
+
+      {(booked || stage === 'completed') && (
+        <Stack gap="sm">
+          <Button label="Track your ride" onPress={() => router.push({ pathname: '/track/[id]', params: { id: b.id } })} icon="navigate-outline" />
+          {booked && <Button label="SOS" variant="secondary" onPress={() => router.push({ pathname: '/sos', params: { bookingId: b.id } })} />}
+        </Stack>
+      )}
+
+      <Card>
+        <JourneyLine
+          stops={[
+            { time: indiaTime(pickup), place: b.pickup.hubName, detail: 'Get on' },
+            { time: indiaTime(drop), place: b.drop.hubName, detail: 'Get off' },
+          ]}
+          legs={[{ label: durationLabel(pickup, drop), icon: 'car-outline' }]}
+        />
+      </Card>
+
+      <Card>
+        {b.seats.map((s) => (
+          <ValueRow
+            key={s.seatCode}
+            label={`Seat ${s.seatCode}: ${s.passengerName}${s.womenOnlyNeighbours ? ' (women-only neighbours)' : ''}`}
+            value={formatINR(s.pricePaise)}
+          />
+        ))}
+        <View style={styles.rule} />
+        <View style={styles.totalRow}>
+          <View style={styles.fill}>
+            <AppText variant="label">Total</AppText>
+            <AppText variant="caption" tone="muted">
+              Includes GST of {formatINR(b.gstPaise)}
+            </AppText>
+          </View>
+          <PriceTag amount={formatINR(b.totalPaise)} large />
+        </View>
+      </Card>
+
+      {booked && <CancelBooking bookingId={b.id} onCancelled={() => void booking.reload()} />}
+
+      {!booked && (
         <AppText variant="small" tone="muted">
           Booking reference {b.code}
         </AppText>
-      </Stack>
+      )}
     </Screen>
   );
 }
@@ -177,16 +253,16 @@ function Cancelled({ b }: { b: BookingSummary }) {
   const byDriver = b.cancelledBy === 'driver';
   return (
     <Card>
-      <AppText variant="label">{byDriver ? 'The driver cancelled this trip' : 'You cancelled this booking'}</AppText>
-      {byDriver && b.cancelReason !== null && <AppText tone="muted">{b.cancelReason}</AppText>}
+      <AppText variant="heading">{byDriver ? 'The driver cancelled this trip' : 'You cancelled this booking'}</AppText>
+      {byDriver && b.cancelReason !== null && <AppText tone="secondary">{b.cancelReason}</AppText>}
       {b.refundPaise > 0 ? (
         <AppText>
           {refund?.status === 'processed'
             ? `${formatINR(b.refundPaise)} is refunded to the way you paid. Banks usually take 5 to 7 working days.`
-            : `Your refund of ${formatINR(b.refundPaise)} is on its way. Routo will send it if it does not reach you.`}
+            : `Your refund of ${formatINR(b.refundPaise)} is on its way. ${BRAND.name} will send it if it does not reach you.`}
         </AppText>
       ) : (
-        <AppText tone="muted">Nothing is refunded: bookings had already closed.</AppText>
+        <AppText tone="secondary">Nothing is refunded: bookings had already closed.</AppText>
       )}
       {b.cancellationFeePaise > 0 && <ValueRow label="Cancellation fee kept" value={formatINR(b.cancellationFeePaise)} />}
     </Card>
@@ -202,15 +278,15 @@ function CancelBooking({ bookingId, onCancelled }: { bookingId: string; onCancel
 
   if (seats === null) {
     return (
-      <Card>
+      <Stack gap="sm">
         <ErrorBanner message={quote.error} />
         <Button
           label="Cancel booking"
-          variant="secondary"
+          variant="quiet"
           busy={quote.busy}
           onPress={() => void quote.run(async () => setSeats(await fetchCancellationQuote(client, bookingId)))}
         />
-      </Card>
+      </Stack>
     );
   }
 
@@ -219,8 +295,8 @@ function CancelBooking({ bookingId, onCancelled }: { bookingId: string; onCancel
   const tier = seats[0]?.tier;
   return (
     <Card>
-      <AppText variant="label">Cancel this booking?</AppText>
-      <AppText tone="muted">
+      <AppText variant="heading">Cancel this booking?</AppText>
+      <AppText tone="secondary">
         {tier === 'free'
           ? 'Cancelling now is free.'
           : tier === 'fee'
@@ -232,6 +308,7 @@ function CancelBooking({ bookingId, onCancelled }: { bookingId: string; onCancel
       <ErrorBanner message={cancel.error} />
       <Button
         label={refund > 0 ? `Cancel and get ${formatINR(refund)} back` : 'Cancel without a refund'}
+        variant="danger"
         busy={cancel.busy}
         onPress={() =>
           void cancel.run(async () => {
@@ -244,3 +321,28 @@ function CancelBooking({ bookingId, onCancelled }: { bookingId: string; onCancel
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  confirmed: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md },
+  checkCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.soft,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  reference: { alignItems: 'center', marginTop: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.xl, borderRadius: radius.md, backgroundColor: colors.soft },
+  code: { color: colors.primary, letterSpacing: 2 },
+  timer: { color: colors.primary, fontVariant: ['tabular-nums'] },
+  vehicleRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
+  plate: { alignSelf: 'flex-start', borderWidth: 2, borderColor: colors.primary, borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  plateText: { color: colors.primary, letterSpacing: 1.5 },
+  rule: { height: 1, backgroundColor: colors.border },
+  totalRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+});

@@ -2,6 +2,7 @@ import { fetchSeatMap, holdSeats, useAction, useSession } from '@routo/mobile';
 import { type PassengerErrors, type PassengerInput, canChoose, formatINR, nextToDriver, parsePassengers, passengerInputs } from '@routo/shared';
 import {
   AppText,
+  BottomBar,
   Button,
   Card,
   ChoiceChips,
@@ -9,6 +10,7 @@ import {
   GENDER_CHOICES,
   LoadingScreen,
   MessageScreen,
+  PriceTag,
   Screen,
   Stack,
   SwitchRow,
@@ -17,6 +19,7 @@ import {
 } from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { useLoad } from '../../../lib/use-load.ts';
 
 /** Who sits in each chosen seat; then the seats are held. */
@@ -80,10 +83,29 @@ export default function Passengers() {
   const taken = error !== null && error.includes('taken');
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        <BottomBar>
+          <ErrorBanner message={error} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <AppText variant="small" tone="secondary">
+              {seats.length === 1 ? '1 seat' : `${seats.length} seats`}, GST included
+            </AppText>
+            <PriceTag amount={formatINR(total)} large />
+          </View>
+          {taken ? (
+            <Button label="Choose other seats" onPress={() => router.back()} />
+          ) : (
+            <Button label={seats.length === 1 ? 'Hold this seat' : `Hold these ${seats.length} seats`} onPress={hold} busy={busy} icon="arrow-forward" />
+          )}
+        </BottomBar>
+      }
+    >
       <Stack gap="lg">
-        <AppText variant="title">Who is travelling?</AppText>
-        <AppText tone="muted">The driver sees these names on the passenger list.</AppText>
+        <Stack gap="xs">
+          <AppText variant="title">Who is travelling?</AppText>
+          <AppText tone="secondary">The driver sees these names on the passenger list.</AppText>
+        </Stack>
         {inputs.map((p, i) => {
           const seat = seats[i]!;
           const e = errors[i] ?? {};
@@ -109,18 +131,9 @@ export default function Passengers() {
             </Card>
           );
         })}
-        <ErrorBanner message={error} />
-        <Card>
-          <ValueRow label="Total, GST included" value={formatINR(total)} strong />
-          {taken ? (
-            <Button label="Choose other seats" onPress={() => router.back()} />
-          ) : (
-            <Button label={seats.length === 1 ? 'Hold this seat' : `Hold these ${seats.length} seats`} onPress={hold} busy={busy} />
-          )}
-          <AppText variant="small" tone="muted">
-            Seats are held for a few minutes while you pay. Nobody else can take them in that time.
-          </AppText>
-        </Card>
+        <AppText variant="small" tone="muted">
+          Seats are held for a few minutes while you pay. Nobody else can take them in that time.
+        </AppText>
       </Stack>
     </Screen>
   );

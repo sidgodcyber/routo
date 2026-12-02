@@ -319,7 +319,7 @@ export function reviewErrorMessage(error: unknown): string {
 export interface HistoryEntry {
   at: string;
   /** Who did it, in words: the driver themselves, or Routo staff. */
-  who: 'Driver' | 'Routo staff' | 'System';
+  who: 'Driver' | 'Staff' | 'System';
   what: string;
   note: string | null;
 }
@@ -367,7 +367,7 @@ export async function fetchHistory(
     const words = HISTORY_WORDS[row.action] ?? row.action;
     return {
       at: row.created_at,
-      who: row.actor_id === null ? 'System' : row.actor_id === subject.driverId ? 'Driver' : 'Routo staff',
+      who: row.actor_id === null ? 'System' : row.actor_id === subject.driverId ? 'Driver' : 'Staff',
       what: docType === undefined ? words : `${DOC_LABEL[docType]} ${words}`,
       note: row.review_notes?.note ?? null,
     };

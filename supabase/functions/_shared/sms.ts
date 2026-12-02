@@ -188,7 +188,7 @@ export async function verifyHook(secret: string, headers: Headers, body: string,
 
 /** The words of a sign-in text. */
 export function codeText(otp: string): string {
-  return `${otp} is your Routo sign-in code. Do not share it with anyone.`;
+  return `${otp} is your sign-in code. Do not share it with anyone.`;
 }
 
 async function answerHook(req: Request, raw: string, deps: SmsDeps): Promise<Response> {

@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   ErrorBanner,
+  JourneyLine,
   LoadingScreen,
   MessageScreen,
   Row,
@@ -66,8 +67,8 @@ export default function Trip() {
   return (
     <Screen>
       <Card>
-        <AppText variant="heading">
-          {trip.origin} → {trip.destination}
+        <AppText variant="title">
+          {trip.origin} to {trip.destination}
         </AppText>
         <StatusBadge {...TRIP_STATUS[trip.status]} />
         <Row label="Departure" value={formatIndiaDateTime(new Date(trip.departureAt))} />
@@ -84,14 +85,14 @@ export default function Trip() {
       </Card>
 
       <Card>
-        <AppText variant="label">Stops</AppText>
-        {trip.stops.map((s) => (
-          <ValueRow key={s.hubId} label={`${s.kind === 'pickup' ? 'Pickup' : 'Drop'} · ${s.name}`} value={indiaTime(new Date(s.scheduledAt))} />
-        ))}
+        <AppText variant="heading">Stops</AppText>
+        <JourneyLine
+          stops={trip.stops.map((s) => ({ time: indiaTime(new Date(s.scheduledAt)), place: s.name, detail: s.kind === 'pickup' ? 'Pickup' : 'Drop' }))}
+        />
       </Card>
 
       <Card>
-        <AppText variant="label">Seats</AppText>
+        <AppText variant="heading">Seats</AppText>
         {trip.seats.map((s) => (
           <ValueRow key={s.code} label={`${s.code} · ${SEAT_CLASS[s.seatClass]}`} value={formatINR(s.pricePaise)} />
         ))}

@@ -1,6 +1,6 @@
 'use server';
 
-import { accountSchema, isAdmin, staffSignInSchema } from '@routo/shared';
+import { BRAND, accountSchema, isAdmin, staffSignInSchema } from '@routo/shared';
 import { redirect } from 'next/navigation';
 import { serverClient } from '../../lib/supabase.ts';
 
@@ -33,7 +33,7 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
   const account = accountSchema.safeParse(data);
   if (!account.success || !isAdmin(account.data)) {
     await client.auth.signOut();
-    return { error: 'This account is not a Routo admin.', email };
+    return { error: `This account is not a ${BRAND.name} admin.`, email };
   }
   redirect('/');
 }

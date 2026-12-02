@@ -1,28 +1,25 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors } from '@routo/ui';
+import { Icon, type IconName, colors, fontFamily, size } from '@routo/ui';
 import { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const icon =
   (name: IconName) =>
-  ({ color, size }: { color: ColorValue; size: number }) => <Ionicons name={name} color={typeof color === 'string' ? color : colors.textMuted} size={size} />;
+  ({ color }: { color: ColorValue }) => <Icon name={name} size="lg" color={typeof color === 'string' ? color : colors.textMuted} />;
 
-/** The brief's tab bar: Home, My Rides, Messages, Profile. */
+/** Home, Bookings, Messages (a placeholder, as the brief asks) and Profile. */
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.accentInk,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.card },
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: size.tabBar + 8, paddingTop: 6 },
+        tabBarLabelStyle: { fontFamily: fontFamily.bodyMedium, fontSize: 12 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('search') }} />
-      <Tabs.Screen name="my-rides" options={{ title: 'My Rides', tabBarIcon: icon('car-outline') }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline') }} />
+      <Tabs.Screen name="my-rides" options={{ title: 'Bookings', tabBarIcon: icon('ticket-outline') }} />
       <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarIcon: icon('chatbubble-outline') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-outline') }} />
     </Tabs>

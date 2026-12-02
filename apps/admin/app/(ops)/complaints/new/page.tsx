@@ -1,3 +1,4 @@
+import { BRAND } from '@routo/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '../../../../components/action-form.tsx';
@@ -31,7 +32,7 @@ export default async function NewComplaintPage() {
         <label className="field">
           <span>Their phone number</span>
           <input name="phone" className="input" inputMode="tel" autoComplete="off" required placeholder="98765 43210" />
-          <span className="muted">The number of their Routo account.</span>
+          <span className="muted">The number of their {BRAND.name} account.</span>
         </label>
         <label className="field">
           <span>Booking code (if it is about a booking)</span>

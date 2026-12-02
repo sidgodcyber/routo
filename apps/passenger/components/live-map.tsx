@@ -1,5 +1,5 @@
 /**
- * The live map in Routo: Leaflet with OpenStreetMap tiles inside a WebView
+ * The live map in the passenger app: Leaflet with OpenStreetMap tiles inside a WebView
  * (D79). It runs in Expo Go, needs no map SDK key, and draws the same as the
  * family page on the web. Swapping the tiles or the map library later changes
  * only this file and the family page.
@@ -27,18 +27,18 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const PAGE = `<!doctype html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>html,body,#map{height:100%;margin:0}.car{background:#0B4D3F;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #0B4D3F}</style>
+<style>html,body,#map{height:100%;margin:0}.car{background:#10264A;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #10264A}</style>
 </head><body><div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([28.9, 79.2], 8);
   L.tileLayer('${TILES}', { maxZoom: 18, referrerPolicy: 'origin', attribution: '&copy; OpenStreetMap' }).addTo(map);
-  var trail = L.polyline([], { color: '#14A38B', weight: 4 }).addTo(map);
+  var trail = L.polyline([], { color: '#168C88', weight: 4 }).addTo(map);
   var car = null, pins = [], fitted = false;
   window.update = function (d) {
     trail.setLatLngs(d.trail);
     pins.forEach(function (p) { map.removeLayer(p); });
-    pins = d.pins.map(function (p) { return L.circleMarker([p.lat, p.lng], { radius: 6, color: '#0B4D3F', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(p.label).addTo(map); });
+    pins = d.pins.map(function (p) { return L.circleMarker([p.lat, p.lng], { radius: 6, color: '#10264A', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(p.label).addTo(map); });
     if (d.car) {
       var at = [d.car.lat, d.car.lng];
       if (car) car.setLatLng(at); else car = L.marker(at, { icon: L.divIcon({ className: 'car', iconSize: [18, 18] }) }).addTo(map);
@@ -86,5 +86,5 @@ export function LiveMap({ car, trail, pins, height = 320 }: LiveMapProps) {
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: 16, overflow: 'hidden', backgroundColor: '#DCE3E0' },
+  frame: { borderRadius: 16, overflow: 'hidden', backgroundColor: '#EAF4F3' },
 });

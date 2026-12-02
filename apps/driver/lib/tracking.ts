@@ -9,6 +9,7 @@
  * Imported once from app/_layout.tsx: the task must be defined when the app
  * (or Android, waking it in the background) loads the JavaScript.
  */
+import { BRAND } from '@routo/shared';
 import { type LocationQueue, type RoutoClient, createLocationQueue, createRoutoClient, readSupabaseConfig, sendLocations, toPoint } from '@routo/mobile';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
@@ -96,10 +97,10 @@ export class TrackingError extends Error {
  */
 export async function askForTrackingPermission(): Promise<void> {
   if (!canTrackHere()) {
-    throw new TrackingError('Starting trips needs the Routo Partner app installed from the development build, not Expo Go.');
+    throw new TrackingError(`Starting trips needs the ${BRAND.partnerName} app installed from the development build, not Expo Go.`);
   }
   const foreground = await Location.requestForegroundPermissionsAsync();
-  if (!foreground.granted) throw new TrackingError('Allow Routo Partner to use your location to start the trip.');
+  if (!foreground.granted) throw new TrackingError(`Allow ${BRAND.partnerName} to use your location to start the trip.`);
   const background = await Location.requestBackgroundPermissionsAsync();
   if (!background.granted) {
     throw new TrackingError('Choose "Allow all the time" for location, so passengers can follow the car while the app is in the background.');

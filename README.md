@@ -1,13 +1,17 @@
-# Routo
+# Doorway
 
-Seat booking for outstation shared taxis in India. *Ride Together. Split the Fare.*
+Seat booking for intercity shared taxis in India. *Your journey, connected.*
 Launch corridor: Haldwani ↔ Delhi.
 
 Two Android apps and a web dashboard:
 
-- **Routo** (`apps/passenger`): search, seat map, booking, payment, tracking, my rides, profile.
-- **Routo Partner** (`apps/driver`): KYC, vehicles, trips, manifest, start and end with selfie, live location, earnings.
-- The admin dashboard (`apps/admin`) for Routo staff.
+- **Doorway** (`apps/passenger`): search, seat map, booking, payment, tracking, bookings, profile.
+- **Doorway Partner** (`apps/driver`): KYC, vehicles, trips, manifest, start and end with selfie, live location, earnings.
+- **Doorway Operations** (`apps/admin`), the dashboard for staff.
+
+The product was called Routo until 2 Dec 2026. "Doorway" is provisional until the client's trademark filing: every name and store title is in [packages/shared/src/brand.json](packages/shared/src/brand.json), and one edit there renames everything (D89). Code names (`@routo/*`, package IDs) stay as they are.
+
+**Design system:** Doorway UI/UX v1.0, as tokens in [packages/ui/src/theme.ts](packages/ui/src/theme.ts) (colours, Manrope and Inter, spacing, radius, sizes) and mirrored in the dashboard's CSS. The brief's mockup, logo and every placeholder picture are in [design/](design/README.md). Choices are D89 to D95.
 
 One phone number is one account in both apps. The brief is in [docs/BRIEF.md](docs/BRIEF.md), the current plan in [docs/PLAN.md](docs/PLAN.md), and every choice the brief left open is in [DECISIONS.md](DECISIONS.md).
 
@@ -18,12 +22,15 @@ One phone number is one account in both apps. The brief is in [docs/BRIEF.md](do
 | 1 | Schema, row level security, seed data | Done |
 | 2 | Auth (phone OTP) and roles, backend | Done |
 | 2b | App shells: both apps, shared UI, sign-in and profile | Done |
-| 3 | Driver KYC and trip creation (Routo Partner, admin approval) | Done, ready to try |
-| 4 | Search, seat map, seat holds (Routo) | Done, ready to try |
+| 3 | Driver KYC and trip creation (Doorway Partner, admin approval) | Done, ready to try |
+| 4 | Search, seat map, seat holds (Doorway) | Done, ready to try |
 | 5 | Payments, cancellations, refunds | Done, ready to try with Razorpay test keys |
-| 6 | Manifest, live tracking, SOS | Done, ready to try (Routo Partner needs its development build) |
+| 6 | Manifest, live tracking, SOS | Done, ready to try (Doorway Partner needs its development build) |
 | 7 | Admin dashboard, with SOS text alerts | Done, ready to try in a browser |
+| Design | The Doorway design pass: brand, design system, every screen | Done, ready to try on a phone ([docs/phone-check-design.md](docs/phone-check-design.md)) |
 | 8 | Payouts and polish, store listings | |
+| 9 | Connected multi-leg journeys (screens designed as static previews) | |
+| 10 | Professional operators with several vehicles and hired drivers | |
 
 Which app each phase touches is in [docs/PLAN.md](docs/PLAN.md#phases). To try Phases 3 and 4 on a phone, follow [docs/phone-test-phases-3-4.md](docs/phone-test-phases-3-4.md); Phases 5 and 6, [docs/phone-test-phases-5-6.md](docs/phone-test-phases-5-6.md); the dashboard of Phase 7, [docs/dashboard-test-phase-7.md](docs/dashboard-test-phase-7.md).
 
@@ -32,8 +39,8 @@ Everything built but not yet tried on a real phone or against the real Razorpay 
 ## Repository
 
 ```
-apps/passenger     Routo: Expo + Expo Router passenger app (phase 2b on)
-apps/driver        Routo Partner: Expo + Expo Router driver app (phase 2b on)
+apps/passenger     Doorway: Expo + Expo Router passenger app (phase 2b on)
+apps/driver        Doorway Partner: Expo + Expo Router driver app (phase 2b on)
 apps/admin         Next.js operations dashboard: overview, SOS, complaints, KYC review,
                    bookings and trips, payments, routes and hubs, settings; and the
                    public family tracking page
@@ -43,10 +50,10 @@ packages/shared    Platform-free TypeScript: database types, zod schemas, fare /
                    Functions
 packages/ui        React Native UI only: theme, components and screens both apps share, the
                    seat map
-packages/mobile    React Native clients both apps share: Supabase (phase 2b), Routo Partner's
-                   KYC, vehicle and trip calls (phase 3), Routo's search and seat holds
+packages/mobile    React Native clients both apps share: Supabase (phase 2b), Doorway Partner's
+                   KYC, vehicle and trip calls (phase 3), Doorway's search and seat holds
                    (phase 4), payments (phase 5), the map (phase 6)
-apps/app-configs.test.ts   What each app asks Android for (Routo: never background location)
+apps/app-configs.test.ts   What each app asks Android for (Doorway: never background location)
 apps/admin/lib/*.test.ts   The dashboard's formatting, review, settings and overview rules
 e2e/               End-to-end tests against the local Supabase stack
 supabase/
@@ -56,8 +63,8 @@ supabase/
                    search and seat holds
   seed.sql         Haldwani ↔ Delhi cities, hubs and routes
   tests/           Database tests: business rules, access rules, seat races
-scripts/           create-staff-user.mjs (pnpm staff:create), make-placeholder-icons.mjs
-                   (pnpm icons), with tests
+scripts/           create-staff-user.mjs (pnpm staff:create), with tests
+design/            The Doorway mockup and logo, the redrawn mark, and every placeholder picture
 docs/BRIEF.md      The brief and the answers to the plan's questions
 docs/PLAN.md       The current plan: the two apps, shared packages, phases
 ```
@@ -100,9 +107,9 @@ pnpm test:e2e           # sign-in, KYC, trips, search, holds, payments and the d
 - [phone-otp.test.ts](e2e/phone-otp.test.ts): a test number signs in with 123456 and becomes a passenger, a wrong code is refused, signing in again makes no second account, and other numbers are refused.
 - [mobile-auth.test.ts](e2e/mobile-auth.test.ts): the sign-in and profile code both apps run (`packages/mobile`): sign in, complete the profile, which screen each app then shows, and sign out.
 - [staff-user.test.ts](e2e/staff-user.test.ts): `pnpm staff:create` makes an admin who signs in with email and password, re-runs change nothing, and public email sign-up stays closed.
-- [partner-flow.test.ts](e2e/partner-flow.test.ts): Phase 3 from both sides, with the code the apps run. A driver starts KYC in Routo Partner, uploads files to Storage and sends them for review; an admin, through the dashboard's code, opens the files and approves them; the driver adds a vehicle, it is approved, and the driver creates, publishes and deletes trips, which passengers can then see.
+- [partner-flow.test.ts](e2e/partner-flow.test.ts): Phase 3 from both sides, with the code the apps run. A driver starts KYC in Doorway Partner, uploads files to Storage and sends them for review; an admin, through the dashboard's code, opens the files and approves them; the driver adds a vehicle, it is approved, and the driver creates, publishes and deletes trips, which passengers can then see.
 
-- [passenger-flow.test.ts](e2e/passenger-flow.test.ts): Phase 4 with the code Routo runs. Two passengers (+91 99999 00007 and 00008) sign in, search, open the seat map and go for the same seat at the same moment: exactly one gets it. Then a hold, the other passenger seeing the seats taken, letting a hold go, and women-only neighbours.
+- [passenger-flow.test.ts](e2e/passenger-flow.test.ts): Phase 4 with the code Doorway runs. Two passengers (+91 99999 00007 and 00008) sign in, search, open the seat map and go for the same seat at the same moment: exactly one gets it. Then a hold, the other passenger seeing the seats taken, letting a hold go, and women-only neighbours.
 
 - [trips-flow.test.ts](e2e/trips-flow.test.ts): Phase 6 with the apps' code: bookings closing, the passenger list, a selfie uploaded to Storage, the trip started, location shared, the passenger and the family page following it, an SOS, and the trip ended with the driver's earnings in the ledger. The ledger cannot be edited, so each run leaves its new accounts behind.
 - [payments-flow.test.ts](e2e/payments-flow.test.ts): Phase 5. The payments Edge Function's handling runs against the local stack with a stand-in for Razorpay: paying, a forged signature, a failed payment, a payment that arrives after the seats went to someone else, the webhook arriving twice, cancelling with a refund, a refund Razorpay does not take, and a driver cancelling a trip. It also calls the deployed function with a real sign-in.
@@ -171,15 +178,15 @@ Both apps run in **Expo Go**, the free Expo app from the Play Store, on an Andro
    EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY from `pnpm exec supabase status`>
    ```
    `ipconfig` shows the Wi-Fi address (IPv4). On the Android emulator, use `http://10.0.2.2:54321` instead. If Windows asks whether to let Docker through the firewall, allow it on private networks.
-3. Run `pnpm passenger` for Routo or `pnpm driver` for Routo Partner, and scan the QR code with Expo Go. They use ports 8081 and 8082, so both can run at once in two terminals; Expo Go lists both under "Recently opened". After changing `.env`, restart with `pnpm passenger --clear` (or `pnpm driver --clear`) to clear the cache.
+3. Run `pnpm passenger` for Doorway or `pnpm driver` for Doorway Partner, and scan the QR code with Expo Go. They use ports 8081 and 8082, so both can run at once in two terminals; Expo Go lists both under "Recently opened". After changing `.env`, restart with `pnpm passenger --clear` (or `pnpm driver --clear`) to clear the cache.
 4. Sign in with +91 99999 00001 and the code `123456`.
 
 What to expect:
 
 - **Both apps:** phone sign-in, then a one-time profile (name, gender, optional emergency contact), then the tabs. Profile shows your details, lets you edit them, and signs out.
-- **Routo** (Phase 4): Home searches by from, to, day and passengers. Results can be sorted and filtered by pickup time, AC and return deals. A trip shows where to get on and off and the seat map; choosing seats and giving each passenger's name holds them for 8 minutes, with a countdown. Payment comes in Phase 5, so for now a hold can only run out or be let go. My Rides lists holds and bookings; Messages is a placeholder.
-- **Routo Partner** (Phase 3), with the same number:
-  1. "Become a Routo Partner", then **Start verification**.
+- **Doorway** (Phase 4): Home searches by from, to, day and passengers. Results can be sorted and filtered by pickup time, AC and return deals. A trip shows where to get on and off and the seat map; choosing seats and giving each passenger's name holds them for 8 minutes, with a countdown. Payment comes in Phase 5, so for now a hold can only run out or be let go. My Rides lists holds and bookings; Messages is a placeholder.
+- **Doorway Partner** (Phase 3), with the same number:
+  1. "Become a Doorway Partner", then **Start verification**.
   2. The Trips tab says what to do next. Upload the driving licence (with its number and expiry), the police verification (with the date it was issued) and your photo (front camera only), then **Send for review**. Any picture works for a try.
   3. Add a vehicle while you wait: registration number, seats, and photos of its RC, permit and insurance.
   4. Approve the driver and the vehicle in the admin dashboard (next section).
@@ -187,9 +194,9 @@ What to expect:
 
 In Expo Go, the apps show Expo Go's icon and name. Their own names, icons and permissions appear in a development build (`pnpm --filter @routo/passenger exec expo run:android`, which needs Android Studio). Background location and the map need that build too; they are used from Phase 6.
 
-## Install Routo Partner's development build (Phase 6)
+## Install Doorway Partner's development build (Phase 6)
 
-Starting a trip shares the driver's location in the background, which Expo Go cannot do. Routo Partner therefore needs its own app on the phone, built once with EAS Build (D76). Routo itself stays in Expo Go.
+Starting a trip shares the driver's location in the background, which Expo Go cannot do. Doorway Partner therefore needs its own app on the phone, built once with EAS Build (D76). Doorway itself stays in Expo Go.
 
 1. Create a free account at https://expo.dev (Sign up). No payment details are needed for development builds.
 2. In a terminal:
@@ -205,18 +212,18 @@ Starting a trip shares the driver's location in the background, which Expo Go ca
    ```
    Answer **Yes** when asked to generate a new Android keystore. The build runs on Expo's servers; on the free plan it can wait in a queue, usually 10 to 30 minutes. It ends with a link and a QR code.
 4. On the phone, open the link (or scan the QR code), download the APK and install it. Android asks to allow installing apps from the browser: allow it for this install.
-5. On the laptop, run `pnpm driver` as before. Open **Routo Partner** (the newly installed app, not Expo Go). It finds the laptop on the same Wi-Fi; if not, scan the QR code in the terminal with the phone's camera.
+5. On the laptop, run `pnpm driver` as before. Open **Doorway Partner** (the newly installed app, not Expo Go). It finds the laptop on the same Wi-Fi; if not, scan the QR code in the terminal with the phone's camera.
 
 Rebuild only when native libraries change (`npx eas-cli build` again). Code changes reach the app straight from `pnpm driver`, as with Expo Go.
 
 ## Try payments (Razorpay test mode)
 
-Payments need Razorpay **test** keys; no real money moves. Without them, Routo says "Payments are not set up on this server yet." when you tap Pay.
+Payments need Razorpay **test** keys; no real money moves. Without them, Doorway says "Payments are not set up on this server yet." when you tap Pay.
 
 1. Create a Razorpay account and switch the dashboard to **Test mode**. Under Account & Settings > API Keys, generate a test key.
 2. Copy `supabase/functions/.env.example` to `supabase/functions/.env` and fill in `RAZORPAY_KEY_ID` (starts with `rzp_test_`) and `RAZORPAY_KEY_SECRET`. This file is git-ignored; the apps never see these keys.
 3. Restart the local stack (`pnpm db:stop`, then `pnpm db:start`) so the Edge Functions read them.
-4. In Routo, hold seats and tap **Pay**. Razorpay Checkout opens in test mode: choose netbanking and **Success**, or UPI with the ID `success@razorpay`. The booking is confirmed and shows the car's registration number.
+4. In Doorway, hold seats and tap **Pay**. Razorpay Checkout opens in test mode: choose netbanking and **Success**, or UPI with the ID `success@razorpay`. The booking is confirmed and shows the car's registration number.
 
 Razorpay's webhook cannot reach a laptop, so locally the app's own report confirms each payment. On a hosted project, add a webhook in the Razorpay dashboard (test mode) to `https://<project>.supabase.co/functions/v1/razorpay-webhook` for `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`, and set its secret as `RAZORPAY_WEBHOOK_SECRET`. The steps to try on a phone are in [docs/phone-test-phases-5-6.md](docs/phone-test-phases-5-6.md).
 
@@ -276,18 +283,22 @@ The script refuses an email that belongs to a non-staff account. Supabase refuse
 
 ## Before launch
 
-- **Confirm the client's domain, then the package IDs, before the first Play Store upload.** Both apps use the working IDs `in.routo.app` (Routo) and `in.routo.partner` (Routo Partner), which assume the client owns `routo.in`. A package ID can never change once uploaded. They are set in each app's `app.config.ts`.
+- **Update the package IDs to Doorway's domain** (`in.routo.app` and `in.routo.partner` today, in each `app.config.ts`), and the link schemes with them. A package ID can never change after the first Play Store upload.
+- **Clear the Doorway trademark** before the store listings use it; until then the name stays provisional in `brand.json` (D89).
+- Replace the placeholder pictures (the home road photograph and the two vehicle pictures) and the redrawn icon and wordmark with the designer's files ([design/README.md](design/README.md), D94).
+- Decide whether passengers can call the driver (masked calling), now left out of the tracking screen (D93).
+- **Confirm the client's domain, then the package IDs, before the first Play Store upload.** Both apps use the working IDs `in.routo.app` (Doorway) and `in.routo.partner` (Doorway Partner), which assume the client owns `routo.in`. A package ID can never change once uploaded. They are set in each app's `app.config.ts`.
 - Point the Send SMS hook at the `send-sms` Edge Function, with MSG91 behind it, on the hosted project. The Twilio placeholders in `supabase/config.toml` are for the local stack only and must never be used on the hosted project (D38).
-- Replace the placeholder icons and splash images (`pnpm icons` draws them) with the real artwork.
+- Replace the app icons and splash images (rendered from `design/doorway-mark.svg`, D94) with the designer's artwork.
 - Review the extra Android permissions Expo adds by default (`SYSTEM_ALERT_WINDOW`, storage), and block the ones the release builds do not need. `pnpm test:apps` lists what each app holds.
 - Check every hub pin on a map. The seed coordinates are approximate.
 - Build the account deletion flow and set the retention period for bookings, payments and payouts (D62), with legal advice on how long each must be kept.
 - Serve the admin dashboard over HTTPS only, on a domain that is not indexed. Its pages already send `no-store`, `noindex` and `no-referrer`.
-- Choose the map tile provider (Ola Maps, Mappls or MapTiler) for Routo's map and the family page; OpenStreetMap's own tiles are not for production (D79).
+- Choose the map tile provider (Ola Maps, Mappls or MapTiler) for Doorway's map and the family page; OpenStreetMap's own tiles are not for production (D79).
 - Name the on-call staff and the backup who receive SOS text messages, and enter them under Settings (D81, D82).
 - Decide the policy for refunds marked **Driver at fault**, which come out of the driver's earnings (D87, built in Phase 8).
 - Build the MSG91 provider in `supabase/functions/_shared/sms.ts`, deploy `send-sms`, set the database's `send-sms` address, and send one real test SOS (README, "SOS text alerts").
 - Serve the family tracking page (/track) on its own public domain, apart from the staff dashboard, and set `EXPO_PUBLIC_TRACKING_URL` (D80).
-- Decide who at Routo reviews KYC and how they check each document (for example against the Parivahan and state police portals). The dashboard shows the documents; the checks are people's work.
+- Decide who at Doorway reviews KYC and how they check each document (for example against the Parivahan and state police portals). The dashboard shows the documents; the checks are people's work.
 - Set each route's reference fare in the admin dashboard. Until it is set, no trip on that route can be a return deal.
 - Confirm the GST rate with a CA (`platform_settings.gst_rate_bps`, default 5%).

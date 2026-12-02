@@ -4,6 +4,7 @@
  * Razorpay and the database decides. Plain functions over a supabase-js
  * client, so the end-to-end tests run this exact code.
  */
+import { BRAND } from '@routo/shared';
 import type { RoutoClient } from './auth.ts';
 
 /** What Razorpay Checkout needs to open for a held booking. */
@@ -113,7 +114,7 @@ export function checkoutPage(order: CheckoutOrder, description: string): string 
     order_id: order.orderId,
     amount: order.amountPaise,
     currency: order.currency,
-    name: 'Routo',
+    name: BRAND.name,
     description,
     prefill: order.prefill,
     theme: { color: '#0B4D3F' },

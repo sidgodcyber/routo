@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '@routo/shared';
 import { friendlyError } from './auth.ts';
 import { isLoopback, readSupabaseConfig } from './config.ts';
 
@@ -92,7 +93,7 @@ describe('friendlyError for KYC and trips', () => {
   it('explains a registration number that is already on Routo', () => {
     const error = { code: '23505', message: 'duplicate key value violates unique constraint "vehicles_registration_number_key"' };
     expect(friendlyError(error)).toBe(
-      'A vehicle with this registration number is already on Routo. Contact Routo if it is yours.',
+      `A vehicle with this registration number is already on ${BRAND.name}. Contact ${BRAND.name} if it is yours.`,
     );
   });
 });

@@ -1,12 +1,10 @@
 import { uploadKycDocument, useAction, useSession } from '@routo/mobile';
-import {
-  type DocumentFormErrors,
+import { BRAND, type DocumentFormErrors,
   KYC_DOCS,
   type KycDocType,
   kycDocTypeSchema,
   newKycFileId,
-  parseDocumentForm,
-} from '@routo/shared';
+  parseDocumentForm, } from '@routo/shared';
 import { AppText, Button, Card, ErrorBanner, MessageScreen, Screen, Stack, TextField, colors, radius } from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -137,7 +135,7 @@ function UploadForm({ docType, vehicleId }: { docType: KycDocType; vehicleId: st
       <ErrorBanner message={save.error} />
       <Button label="Upload" onPress={onSave} busy={save.busy} disabled={photo === null} />
       <AppText variant="small" tone="muted" center>
-        Only Routo's verification team can see your documents.
+        Only {BRAND.verificationTeam} can see your documents.
       </AppText>
     </Screen>
   );

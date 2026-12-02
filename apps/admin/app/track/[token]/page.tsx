@@ -1,10 +1,10 @@
-import { formatDayLabel, formatRegistration, indiaDate, indiaTime } from '@routo/shared';
+import { BRAND, formatDayLabel, formatRegistration, indiaDate, indiaTime } from '@routo/shared';
 import type { Metadata } from 'next';
 import { RouteMark } from '../../../components/route-mark.tsx';
 import { TrackMap } from '../../../components/track-map.tsx';
 import { fetchSharedTrip } from '../../../lib/track.ts';
 
-export const metadata: Metadata = { title: 'Follow a Routo ride', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: `Follow a ${BRAND.name} ride`, robots: { index: false, follow: false } };
 
 /**
  * The page a passenger sends to family (D80): where the car is, which car it
@@ -19,7 +19,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
     <main className="track">
       <header className="track-brand">
         <RouteMark />
-        <span>Routo</span>
+        <span>{BRAND.name}</span>
       </header>
       {trip === null ? (
         <section className="track-sheet">

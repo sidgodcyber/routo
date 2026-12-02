@@ -1,4 +1,4 @@
-import { formatINR, formatIndianMobile } from '@routo/shared';
+import { BRAND, formatINR, formatIndianMobile } from '@routo/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,7 +27,7 @@ const REFUND_REASON: Record<string, string> = {
   admin_decision: 'Staff decision',
   duplicate_payment: 'Paid twice',
 };
-const CANCELLED_BY: Record<string, string> = { passenger: 'the passenger', driver: 'the driver', admin: 'Routo staff', system: 'Routo' };
+const CANCELLED_BY: Record<string, string> = { passenger: 'the passenger', driver: 'the driver', admin: `${BRAND.name} staff`, system: BRAND.name };
 
 /** One booking, everything support needs on one screen: seats, money in and out, and what has happened (D86, D87). */
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
@@ -126,7 +126,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 <dd className="num">{formatINR(b.gst_paise)}</dd>
               </div>
               <div className="sub-line">
-                <dt>Routo’s commission</dt>
+                <dt>{BRAND.name}’s commission</dt>
                 <dd className="num">{formatINR(b.commission_paise)}</dd>
               </div>
               {b.cancellation_fee_paise > 0 && (
@@ -225,7 +225,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             <section className="panel open" aria-labelledby="refund-heading">
               <h2 id="refund-heading">Give a refund</h2>
               <p className="muted">
-                Up to {formatINR(b.refundable_paise)}. It comes from Routo’s share; the driver’s earnings do not change. It goes back to how they paid.
+                Up to {formatINR(b.refundable_paise)}. It comes from {BRAND.name}’s share; the driver’s earnings do not change. It goes back to how they paid.
               </p>
               <ActionForm action={staffRefundAction} hidden={{ bookingId: b.id }} submit="Refund" tone="danger">
                 <label className="field">

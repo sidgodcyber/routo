@@ -1,3 +1,4 @@
+import { BRAND } from '@routo/shared';
 import { startTrip, uploadSelfie, useAction, useSession } from '@routo/mobile';
 import { AppText, Button, Card, ErrorBanner, Screen, Stack, colors, radius } from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -35,11 +36,11 @@ export default function StartTrip() {
       <Stack gap="lg">
         <AppText variant="title">Start trip</AppText>
         {!canTrackHere() && (
-          <ErrorBanner message="This is Expo Go, which cannot share location in the background. Install the Routo Partner development build to start trips." />
+          <ErrorBanner message={`This is Expo Go, which cannot share location in the background. Install the ${BRAND.partnerName} development build to start trips.`} />
         )}
         <Card>
           <AppText variant="label">1. A selfie, now</AppText>
-          <AppText tone="muted">So Routo knows the verified driver is at the wheel. Face the camera in good light.</AppText>
+          <AppText tone="muted">So {BRAND.name} knows the verified driver is at the wheel. Face the camera in good light.</AppText>
           {photo !== null && <Image source={{ uri: photo.uri }} style={styles.selfie} accessibilityLabel="Your selfie" />}
           <Button
             label={photo === null ? 'Take a selfie' : 'Take it again'}

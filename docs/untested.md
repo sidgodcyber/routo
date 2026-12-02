@@ -4,7 +4,7 @@ Everything built but **not yet tried on a real phone, or against the real Razorp
 
 Tick an item when it has been tried and works; if it fails, note the date and what happened under it, and leave it open. Add new items as each phase is built.
 
-Last updated 2 Dec 2026, after Phase 7.
+Last updated 2 Dec 2026, after the Doorway design pass.
 
 ## Phases 3 and 4: fixes after the first phone test (1 Dec)
 
@@ -16,13 +16,13 @@ These were fixed after you ran [phone-test-phases-3-4.md](phone-test-phases-3-4.
 - [ ] The police verification **Issued on** date is required, and a certificate older than 6 months is flagged on the review page.
 - [ ] Dashboard: a file that is not a real photo or PDF cannot be approved, and shows "Couldn't load this document" with a retry link (D70).
 - [ ] Dashboard: **Decided recently** follows the Drivers / Vehicles tab.
-- [ ] Routo: a driver searching sees their own trips labelled **Your trip**, with seats that cannot be chosen.
+- [ ] Doorway: a driver searching sees their own trips labelled **Your trip**, with seats that cannot be chosen.
 
 ## Phase 5: payments, cancellations, refunds
 
 Script: [phone-test-phases-5-6.md](phone-test-phases-5-6.md), parts P and C. Needs the Razorpay **test** keys in `supabase/functions/.env`.
 
-- [ ] Razorpay Checkout opens inside Routo and a test payment confirms the booking (P1 to P3).
+- [ ] Razorpay Checkout opens inside Doorway and a test payment confirms the booking (P1 to P3).
 - [ ] A failed payment keeps the seats held (P2).
 - [ ] A payment made after the hold lapsed and the seats went to someone else is refunded in full, and the refund appears in Razorpay's test dashboard (P5).
 - [ ] The hold limits stop an account letting holds lapse again and again (P6), and it shows on the Payments page (P7).
@@ -32,7 +32,7 @@ Script: [phone-test-phases-5-6.md](phone-test-phases-5-6.md), parts P and C. Nee
 
 ## Phase 6: the trip itself
 
-Script: [phone-test-phases-5-6.md](phone-test-phases-5-6.md), part T. Needs Routo Partner's development build from EAS (README).
+Script: [phone-test-phases-5-6.md](phone-test-phases-5-6.md), part T. Needs Doorway Partner's development build from EAS (README).
 
 - [ ] The development build installs and loads the app from the laptop.
 - [ ] The passenger list, marked "not final" before bookings close and "Final list" after (T3, T4).
@@ -40,10 +40,10 @@ Script: [phone-test-phases-5-6.md](phone-test-phases-5-6.md), part T. Needs Rout
 - [ ] Start with a selfie from the front camera (T6).
 - [ ] Location "Allow all the time"; refusing it stops the trip starting, with the reason (T7).
 - [ ] Location keeps going with the phone locked or in another app, with Android's notification showing (T9).
-- [ ] The car moves on Routo's map and leaves a trail (T8, T9).
-- [ ] **No signal:** with airplane mode on for a minute during the walk, Routo Partner says how many positions are waiting, and the gap in the trail fills in once the signal returns (D79).
+- [ ] The car moves on Doorway's map and leaves a trail (T8, T9).
+- [ ] **No signal:** with airplane mode on for a minute during the walk, Doorway Partner says how many positions are waiting, and the gap in the trail fills in once the signal returns (D79).
 - [ ] The family link opens on another device on the same Wi-Fi, without signing in, and follows the car (T10).
-- [ ] SOS from Routo with the phone's location, and the emergency numbers open the dialler (T11).
+- [ ] SOS from Doorway with the phone's location, and the emergency numbers open the dialler (T11).
 - [ ] Ending the trip completes the booking and stops location (T13).
 - [ ] **Not built yet, by design:** face matching of the start selfie; every selfie stays "not compared" (D78).
 
@@ -56,10 +56,22 @@ Checked in a desktop browser on the laptop, on the local stack, with every form 
 - [ ] **Hosted project:** the database reaching `send-sms` through `pg_net`, and the 15-second job (README, "SOS text alerts"). Locally both work.
 - [ ] **A staff refund through the real Razorpay test API.** The dashboard → payments function → database path works; locally there were no Razorpay keys, so it went to "Refunds to send by hand", as designed. With the test keys in place, give ₹1 back on a paid booking and check Razorpay's test dashboard.
 - [ ] The dashboard in a phone's browser. The layout was checked at phone width in a desktop browser only.
-- [ ] Routo Partner's trip form no longer offers a hub closed in the dashboard (Routes and hubs → Hubs → Change → **Close for new trips**), and offers it again once reopened.
+- [ ] Doorway Partner's trip form no longer offers a hub closed in the dashboard (Routes and hubs → Hubs → Change → **Close for new trips**), and offers it again once reopened.
+
+## Design pass: Doorway (2 Dec)
+
+Both apps were restyled with no change to what they do. Nothing of it has been seen on a phone yet; it was checked only by typechecking and building the Android bundles. Script: [phone-check-design.md](phone-check-design.md).
+
+- [ ] Manrope (headings) and Inter (text) load on Android in Expo Go and in Doorway Partner's development build, with no flash of the system font.
+- [ ] The new icons and splash screens. Expo Go shows its own icon, so the app icon is seen only once the apps are built.
+- [ ] Every screen fits a small phone (about 360 points wide): the home search card, the ride cards, the seat map, and the bars at the foot of the screen above the keyboard.
+- [ ] The seat map's states are told apart at a glance in daylight: available, selected, taken, women only, driver.
+- [ ] The placeholder pictures (home road, vehicles) look acceptable until they are replaced.
+- [ ] Doorway Partner keeps working as before (sign-in, KYC, trips, start, manifest) in its new look.
 
 ## Before launch (not testable until then)
 
 - [ ] Razorpay **live** keys: one real payment and one real refund, then the webhook on the hosted project.
 - [ ] MSG91 for sign-in codes on a number that is not a test number.
-- [ ] The tile provider chosen for maps (Ola Maps, Mappls or MapTiler), on Routo's map and the family page (D79).
+- [ ] The tile provider chosen for maps (Ola Maps, Mappls or MapTiler), on Doorway's map and the family page (D79).
+- [ ] The Doorway name cleared as a trademark, the real logo files, and the package IDs moved to the final domain (D89, D94).

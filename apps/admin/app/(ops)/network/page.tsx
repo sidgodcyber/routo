@@ -1,3 +1,4 @@
+import { BRAND } from '@routo/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '../../../components/action-form.tsx';
@@ -18,7 +19,7 @@ import {
 export const metadata: Metadata = { title: 'Routes and hubs' };
 
 /**
- * Where Routo picks people up and drops them (rule 3, D85): the routes with
+ * Where passengers are picked up and drops them (rule 3, D85): the routes with
  * their stops in travel order, and the hubs with their pins.
  */
 export default async function NetworkPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -161,7 +162,7 @@ function Routes({ routes, hubs, cities }: { routes: Route[]; hubs: Hub[]; cities
                     </select>
                   </label>
                 </div>
-                <p className="muted">The reference fare is the regular seat fare a return deal is compared with (rule 7). Set it to a fare Routo has decided on.</p>
+                <p className="muted">The reference fare is the regular seat fare a return deal is compared with (rule 7). Set it to a fare {BRAND.name} has decided on.</p>
               </ActionForm>
             </details>
           </div>

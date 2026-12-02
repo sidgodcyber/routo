@@ -9,10 +9,10 @@ import {
   useSession,
 } from '@routo/mobile';
 import { formatINR } from '@routo/shared';
-import { AppText, Button, ErrorBanner, LoadingScreen, MessageScreen, Screen, Stack } from '@routo/ui';
+import { AppText, Button, ErrorBanner, Icon, LoadingScreen, MessageScreen, PriceTag, Screen, Stack, colors, spacing } from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 type State =
@@ -81,7 +81,7 @@ export default function Pay() {
         <MessageScreen
           title="The seats were taken"
           body={`Your payment arrived after the hold ended, and someone else had taken the seats. ${formatINR(state.refundPaise)} is being refunded to you in full.`}
-          actionLabel="See my rides"
+          actionLabel="See my bookings"
           onAction={() => router.replace('/my-rides')}
         />
       );
@@ -89,7 +89,7 @@ export default function Pay() {
       return (
         <Screen>
           <Stack gap="lg">
-            <AppText variant="heading">Payment</AppText>
+            <AppText variant="title">Payment</AppText>
             <ErrorBanner message={state.message} />
             {state.canRetry && <Button label="Try again" onPress={start} />}
             <Button label="Back to your seats" variant="secondary" onPress={() => router.replace({ pathname: '/booking/[id]', params: { id } })} />
@@ -99,6 +99,20 @@ export default function Pay() {
     case 'paying':
       return (
         <>
+          <View style={{ padding: spacing.lg, gap: spacing.xs, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <AppText variant="small" tone="secondary">
+                Booking {state.order.bookingCode}
+              </AppText>
+              <PriceTag amount={formatINR(state.order.amountPaise)} large />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <Icon name="lock-closed-outline" size="sm" color={colors.accentInk} />
+              <AppText variant="caption" tone="muted">
+                Paid securely through Razorpay
+              </AppText>
+            </View>
+          </View>
           {failure !== null && (
             <Stack gap="sm">
               <ErrorBanner message={`${failure} Your seats are still held: try again or choose another way to pay.`} />

@@ -1,11 +1,11 @@
-import { type ChecklistItem, KYC_DOCS, formatIndianDate } from '@routo/shared';
+import { BRAND, type ChecklistItem, KYC_DOCS, formatIndianDate } from '@routo/shared';
 import { AppText, ListRow, StatusBadge } from '@routo/ui';
 import { View } from 'react-native';
 import { DOC_STATE } from '../lib/labels.ts';
 
 function detailFor(item: ChecklistItem): string | undefined {
   const doc = item.document;
-  if (item.state === 'rejected' && doc?.review_note) return `Routo says: ${doc.review_note}`;
+  if (item.state === 'rejected' && doc?.review_note) return `${BRAND.name} says: ${doc.review_note}`;
   if (item.state === 'expired' && doc?.expires_on) return `Expired on ${formatIndianDate(doc.expires_on)}. Upload the current one.`;
   if (doc?.expires_on) return `Valid until ${formatIndianDate(doc.expires_on)}`;
   if (item.state === 'missing') return KYC_DOCS[item.docType].selfie ? 'Tap to take it with the front camera' : 'Tap to take a photo or choose one';

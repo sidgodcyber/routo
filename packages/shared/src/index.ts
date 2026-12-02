@@ -1,3 +1,4 @@
+export * from './brand.ts';
 export * from './money.ts';
 export * from './settings.ts';
 export * from './commission.ts';

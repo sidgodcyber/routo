@@ -1,6 +1,15 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ExpoConfig } from 'expo/config';
+
+/**
+ * The brand's names come from one file (D89): the name is provisional until
+ * the client's trademark filing, and changes there rename this app.
+ */
+const BRAND = JSON.parse(readFileSync(join(__dirname, '..', '..', 'packages', 'shared', 'src', 'brand.json'), 'utf8')) as {
+  name: string;
+  partnerName: string;
+};
 
 // The Supabase address and anon key come from .env at the repo root.
 const rootEnv = join(__dirname, '..', '..', '.env');
@@ -10,7 +19,7 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const APP_ID = 'in.routo.app';
 
 /**
- * Routo, the passenger app. It must never request background location (D42):
+ * The passenger app (Doorway). It must never request background location (D42):
  * these permissions are blocked, so no library can add them.
  */
 export const BLOCKED_PERMISSIONS = [
@@ -19,7 +28,7 @@ export const BLOCKED_PERMISSIONS = [
 ];
 
 const config: ExpoConfig = {
-  name: 'Routo',
+  name: BRAND.name,
   slug: 'routo',
   scheme: 'routo',
   version: '0.1.0',
@@ -28,7 +37,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   android: {
     package: APP_ID,
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0B4D3F' },
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#10264A' },
     blockedPermissions: BLOCKED_PERMISSIONS,
   },
   ios: {
@@ -38,12 +47,12 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#0B4D3F' }],
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#FFFFFF' }],
     [
       // Only in the foreground, at the moment SOS is pressed (D42). Never in the background.
       'expo-location',
       {
-        locationWhenInUsePermission: 'Routo sends your location with an SOS so help can find you.',
+        locationWhenInUsePermission: `${BRAND.name} sends your location with an SOS so help can find you.`,
         isAndroidBackgroundLocationEnabled: false,
         isAndroidForegroundServiceEnabled: false,
         isIosBackgroundLocationEnabled: false,

@@ -1,3 +1,4 @@
+import { BRAND } from '@routo/shared';
 import { startKyc, useAction, useSession, useSignOut } from '@routo/mobile';
 import { AppText, Button, Card, ErrorBanner, Screen, Stack } from '@routo/ui';
 
@@ -22,15 +23,15 @@ export default function Onboarding() {
 
   return (
     <Screen>
-      <AppText variant="title">Become a Routo Partner</AppText>
+      <AppText variant="title">Become a {BRAND.partnerName}</AppText>
       <Card>
-        <AppText>To list trips, Routo needs to check your documents first:</AppText>
+        <AppText>To list trips, {BRAND.name} needs to check your documents first:</AppText>
         <Stack gap="xs">
           <AppText tone="muted">• Driving licence, police verification and a photo of you</AppText>
           <AppText tone="muted">• For each vehicle: RC, permit and insurance (yellow plate only)</AppText>
         </Stack>
         <AppText variant="small" tone="muted">
-          You can take photos of them with your phone. You can still book rides in the Routo app with this account.
+          You can take photos of them with your phone. You can still book rides in the {BRAND.name} app with this account.
         </AppText>
         <ErrorBanner message={start.error} />
         <Button label="Start verification" onPress={onStart} busy={start.busy} />

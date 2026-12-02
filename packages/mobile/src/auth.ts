@@ -3,14 +3,12 @@
  * supabase-js client, with no React Native, so the end-to-end tests run this
  * exact code against the local stack (e2e/mobile-auth.test.ts).
  */
-import {
-  type Account,
+import { BRAND, type Account,
   type Database,
   type ProfileForm,
   accountSchema,
   profileFormToRow,
-  toE164,
-} from '@routo/shared';
+  toE164, } from '@routo/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type RoutoClient = SupabaseClient<Database>;
@@ -62,8 +60,8 @@ export function friendlyError(error: unknown, { serverIsLocal = false }: { serve
 
   if (e.name === 'AuthRetryableFetchError' || NETWORK.test(message)) {
     return serverIsLocal
-      ? 'Cannot reach Routo. On a phone, the Supabase address in .env must be your computer\'s network address, not 127.0.0.1.'
-      : 'Cannot reach Routo. Check your internet connection and try again.';
+      ? `Cannot reach ${BRAND.name}. On a phone, the Supabase address in .env must be your computer's network address, not 127.0.0.1.`
+      : `Cannot reach ${BRAND.name}. Check your internet connection and try again.`;
   }
   if (code === 'otp_expired') return 'That code is wrong or has expired. Check it, or ask for a new one.';
   if (code === 'over_sms_send_rate_limit' || e.status === 429) return 'Please wait a few seconds before asking for another code.';
@@ -74,7 +72,7 @@ export function friendlyError(error: unknown, { serverIsLocal = false }: { serve
   if (e.status === 413 || /exceeded the maximum allowed size/i.test(message)) return 'That file is too large. Use a photo or PDF under 10 MB.';
   if (/mime type .* is not supported/i.test(message)) return 'Upload a photo (JPEG or PNG) or a PDF.';
   if (code === '23505' && /vehicles_registration_number_key/.test(message)) {
-    return 'A vehicle with this registration number is already on Routo. Contact Routo if it is yours.';
+    return `A vehicle with this registration number is already on ${BRAND.name}. Contact ${BRAND.name} if it is yours.`;
   }
   if (code === '42501') return 'You are not allowed to do that.';
   if (code === '23514') return 'Some of those details were not accepted. Check them and try again.';

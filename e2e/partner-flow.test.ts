@@ -12,6 +12,7 @@
  * Needs `pnpm db:start`. Run with `pnpm test:e2e`.
  */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { BRAND } from '../packages/shared/src/brand.ts';
 import { tmpdir } from 'node:os';
 import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
@@ -309,7 +310,7 @@ describe('the driver adds a vehicle and lists trips', () => {
       layout_code: 'suv_6_bench',
       has_ac: true,
     }).catch((e: unknown) => e);
-    expect(friendlyError(error)).toBe('A vehicle with this registration number is already on Routo. Contact Routo if it is yours.');
+    expect(friendlyError(error)).toBe(`A vehicle with this registration number is already on ${BRAND.name}. Contact ${BRAND.name} if it is yours.`);
   });
 
   it('is approved by the admin after its documents', async () => {
@@ -323,7 +324,7 @@ describe('the driver adds a vehicle and lists trips', () => {
     const rc = review!.documents.find((d) => d.doc_type === 'vehicle_rc')!;
     await reviewDocument(admin, rc.id, { decision: 'rejected', note: 'RC photo is blurred' });
     const history = await fetchHistory(admin, { entity: 'vehicles', id: vehicleId, driverId }, review!.documents);
-    expect(history[0]).toMatchObject({ what: 'RC rejected', who: 'Routo staff', note: 'RC photo is blurred' });
+    expect(history[0]).toMatchObject({ what: 'RC rejected', who: 'Staff', note: 'RC photo is blurred' });
     const { data: entry } = await admin
       .from('audit_log')
       .select('after')

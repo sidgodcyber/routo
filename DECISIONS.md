@@ -1,6 +1,6 @@
 # Decisions
 
-Choices made while building Routo that the brief did not specify. Each entry says what was decided, why, and where it lives, so it can be changed deliberately. Your answers to the plan's questions are recorded in [docs/BRIEF.md](docs/BRIEF.md#answers-to-the-plans-questions-17-nov-2026).
+Choices made while building Doorway (called Routo until the rebrand of 2 Dec, D89) that the brief did not specify. Each entry says what was decided, why, and where it lives, so it can be changed deliberately. Your answers to the plan's questions are recorded in [docs/BRIEF.md](docs/BRIEF.md#answers-to-the-plans-questions-17-nov-2026).
 
 Entries marked **Confirm** are ones I'd like you to look at before the phase that depends on them.
 
@@ -224,6 +224,50 @@ The brief gives staff four jobs: approve drivers (Phase 3), manage pickup hubs, 
 **D87. Refunds staff send by hand, or decide on.** A refund Razorpay did not take (D73) is sent from the bank and recorded with the transfer's bank or UPI reference, which takes it off the list. Staff can also give a refund on a paid booking (a complaint, a goodwill gesture) of any amount up to what was paid and not yet refunded, with a reason; the payments Edge Function checks the person is an admin and sends it to Razorpay like any other. **By default it comes out of Routo's share: the driver's ledger is not changed.** *Decided 2 Dec, built with Phase 8's payouts:* giving a refund gets a **Driver at fault** option, which deducts the refund from the driver's earnings instead, as a ledger entry with a reason the driver sees in Routo Partner's Earnings. **The client decides the policy for when staff may use it.** A note Razorpay's answer adds to a refund is now appended instead of replacing the note already there, so the reason staff gave is kept.
 
 **D88. Every setting is editable within the database's limits, and every change is kept.** The settings page shows each rule in the unit people use (per cent, rupees, minutes), with its limits beside it; the form refuses what the database would (commission above 20%, rule 9). Changes apply to new bookings and trips. The last 30 changes are listed with who made them. A change made by server code used to be credited to whoever had last changed the settings; it is now credited to nobody ("System").
+
+## The Doorway design pass (2 Dec, before Phase 8)
+
+The client's new brand and design system ("Doorway UI/UX design system v1.0", with a mockup sheet in [design/](design/)) were applied to both apps and the dashboard. Logic, data and rules did not change; the earlier tests pass with only their wording updated.
+
+**D89. The brand is Doorway, kept in one file because the name is provisional.**
+- The passenger app is **Doorway**, the driver app **Doorway Partner**, the dashboard **Doorway Operations**. The working store title is "Doorway: Intercity Rides".
+- Every name, the tagline ("Your journey, connected.") and the team names live in [brand.json](packages/shared/src/brand.json). One edit there renames the apps (both `app.config.ts` read it), the store titles, and every user-facing mention in the apps, `packages/mobile` and the dashboard. A test ([brand.test.ts](apps/brand.test.ts)) fails if "Routo" reappears in text a person reads.
+- The database and the Edge Functions cannot read that file, so their messages no longer name a brand: "Only staff can do this.", "No account has this phone number.", SOS texts start "SOS alert.", and the sign-in code text reads "123456 is your sign-in code." The SMS sender ID will carry the brand. These are wording changes only ([20261207000100_brand_neutral_messages.sql](supabase/migrations/20261207000100_brand_neutral_messages.sql)).
+- **Unchanged:** package IDs (`in.routo.app`, `in.routo.partner`), link schemes, the Expo slugs, the `@routo/*` workspace names and the database. Package IDs move to Doorway's domain before the first Play Store upload (README, Before launch).
+
+**D90. The design system is tokens in `packages/ui`, mirrored in the dashboard's CSS.**
+- **Colours, as specified:** Midnight Navy `#10264A` (primary), Deep Teal `#168C88` (accent), Mint `#72C9BC`, Mist `#EAF4F3` (soft background), Slate `#26364C` (secondary text), white. No orange and no purple, which [theme.test.ts](apps/theme.test.ts) checks.
+- **Two derived colours, for legibility only:**
+  - **Teal Ink `#0F6E6B`**, a darker Deep Teal for small teal text. Deep Teal on white is 4.1:1, under the 4.5:1 body-text minimum. For the same reason, primary buttons are Midnight Navy, not teal, as in the mockup.
+  - **Slate 70 `#55606F`** for captions and meta text, because Slate is nearly as dark as Navy and a quieter tier was needed.
+  - The test checks every text colour on every surface. Red `#B42318` is kept for errors and SOS only. "Waiting" states are Navy on Mist (they were amber).
+- **Type:** Manrope for headings, Inter for body text. Both are loaded at start from `@expo-google-fonts` (JavaScript and font files only, so Doorway Partner's development build does not need rebuilding); the splash stays up until they are ready.
+- **Spacing, radius and component sizes are tokens:**
+  - spacing 4 to 48; radius 8, 12, 16, 24 and pill;
+  - buttons and inputs 52 tall, chips 40, seats 76, touch targets at least 48.
+- **Shapes and surfaces:** buttons are pills, cards are white with a 1px edge and no shadow.
+- **Icons:** one line set, Ionicons outline icons (already in the apps).
+- **Dashboard:** the same colours and faces; the frame is Mist.
+
+**D91. Women-only seats are marked by a symbol, not a colour.** They were pink. Pink sits next to purple, which the brief excludes, and colour alone is weak for people who see colour differently. A seat next to a woman who asked for women-only neighbours has a dashed Slate outline and a woman symbol, and the legend explains it.
+
+**D92. The journey line is the design's one signature element.** Every ride is drawn as its stops on one teal rail: on the rides list (a short strip), the seat screen, the booking and its confirmation, tracking, and the driver's trip. It comes from the brand's connection loop. Phase 9's connected journeys are the same rail with more legs and transfer points, so single rides already look like what connected journeys will be.
+
+**D93. Where the mockup shows what Routo does not have, the screens show what is true.**
+- **No arrival estimate ("8 min away"):** none is computed. Tracking shows the scheduled times and a three-step progress bar (Pickup, On the road, Arrived) driven by the trip's real state.
+- **No made-up rating ("4.8 (2.4k)"):** until ratings exist (Phase 8) a driver shows "New on Doorway".
+- **"Verified driver"** is shown because it is true: only KYC-approved drivers can list trips.
+- **No Call button on the driver card:** passengers are not given the driver's number. The card has Share (the family link) and SOS. **Confirm before launch:** masked calling, through a number that hides both sides, is the usual way to add it.
+- **No people's photos:** drivers appear as initials, because the only photo of a driver is their private KYC photo.
+- **Seat by seat only up to 6 passenger seats (rules 1 and 2).** The mockup prices a minibus per seat. The rides list instead has a **Tempo travellers** chip that explains they are booked as a whole vehicle, which is not offered yet, and lists no fake results.
+- **The tabs stay Home, Bookings, Messages, Profile.** "My Rides" is renamed Bookings, as in the mockup. The mockup's "Explore" tab had no content. Messages remains the brief's placeholder.
+- **Not shown:** "Save" amounts (a return deal always shows the fare it is compared with, rule 7), wallet, referrals and round trips. No gradients, fades or decorative shapes: the home picture ends on a flat edge, under the search card.
+
+**D94. The pictures are placeholders taken from the mockup.** Listed in [design/README.md](design/README.md):
+- the home road photograph and the two vehicle pictures are low-resolution crops of the mockup sheet. They show a kind of vehicle, never the driver's own car, and are **replaced before launch**.
+- the app icon and mark were redrawn as a vector ([design/doorway-mark.svg](design/doorway-mark.svg)), because the mockup's icon is about 130 pixels, too small for a 1024-pixel app icon. The wordmark is cut from the logo file. Both are replaced by the designer's master files when they exist.
+
+**D95. Phase 9's connected journey has static design screens now, with no booking logic.** In development builds only, Profile has "Design preview: connected journey". It shows an itinerary of two rides with a change at Haldwani Bus Stand, the wait between them, each leg's price and the total, then the confirmation. The data is fixed sample data in [preview-data.ts](packages/ui/src/preview-data.ts), and the total is computed from the legs. What happens when a connection is missed is decided in Phase 9.
 
 ## Tooling
 

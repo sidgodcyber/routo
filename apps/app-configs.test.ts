@@ -7,6 +7,7 @@
  * - The two apps must differ in ID, name and link scheme, to be published
  *   side by side (D39, D40).
  */
+import { BRAND } from '../packages/shared/src/brand.ts';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,9 +65,9 @@ beforeAll(() => {
   partner = introspect('driver');
 });
 
-describe('Routo (apps/passenger)', () => {
-  it('is named Routo, with its own ID and scheme', () => {
-    expect(routo.name).toBe('Routo');
+describe('the passenger app (apps/passenger)', () => {
+  it('is named from the brand file, with its own ID and scheme', () => {
+    expect(routo.name).toBe(BRAND.name);
     expect(routo.android.package).toBe('in.routo.app');
     expect(routo.ios.bundleIdentifier).toBe('in.routo.app');
     expect(routo.scheme).toBe('routo');
@@ -87,9 +88,9 @@ describe('Routo (apps/passenger)', () => {
   });
 });
 
-describe('Routo Partner (apps/driver)', () => {
-  it('is named Routo Partner, with its own ID and scheme', () => {
-    expect(partner.name).toBe('Routo Partner');
+describe('the partner app (apps/driver)', () => {
+  it('is named from the brand file, with its own ID and scheme', () => {
+    expect(partner.name).toBe(BRAND.partnerName);
     expect(partner.android.package).toBe('in.routo.partner');
     expect(partner.ios.bundleIdentifier).toBe('in.routo.partner');
     expect(partner.scheme).toBe('routopartner');

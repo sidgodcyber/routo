@@ -1,6 +1,6 @@
 # Phone test: Phases 3 and 4
 
-One run through both phases: a driver gets verified in Routo Partner, an admin approves them in the dashboard, the driver publishes a trip, and two passengers find it in Routo and go for the same seats.
+One run through both phases: a driver gets verified in Doorway Partner, an admin approves them in the dashboard, the driver publishes a trip, and two passengers find it in Doorway and go for the same seats.
 
 It takes about 40 minutes. Each step says what you should see. If something differs, note the step number (for example "D4") and take a screenshot.
 
@@ -10,9 +10,9 @@ It takes about 40 minutes. Each step says what you should see. If something diff
 
 | Who | Number | App | Profile to enter |
 | --- | --- | --- | --- |
-| Driver | +91 99999 00001 | Routo Partner | Your own name, any gender |
-| Passenger A, "Neha" | +91 99999 00002 | Routo | Neha Joshi, Female |
-| Passenger B, "Ravi" | +91 99999 00003 | Routo | Ravi Kumar, Male |
+| Driver | +91 99999 00001 | Doorway Partner | Your own name, any gender |
+| Passenger A, "Neha" | +91 99999 00002 | Doorway | Neha Joshi, Female |
+| Passenger B, "Ravi" | +91 99999 00003 | Doorway | Ravi Kumar, Male |
 | Admin | your staff email | Dashboard, in the laptop's browser | |
 
 The driver and the passengers must be different numbers: nobody can book seats on their own trip.
@@ -28,18 +28,18 @@ The driver and the passengers must be different numbers: nobody can book seats o
    - `SUPABASE_ANON_KEY=<the same anon key>` (the dashboard needs it)
 3. If you have no admin yet: `pnpm staff:create --email you@example.com --role admin`.
 4. Three terminals:
-   - `pnpm driver`: Routo Partner, port 8082
-   - `pnpm passenger`: Routo, port 8081
+   - `pnpm driver`: Doorway Partner, port 8082
+   - `pnpm passenger`: Doorway, port 8081
    - `pnpm admin`: the dashboard at http://localhost:3000
 
    If you changed `.env`, add `--clear` the first time (`pnpm driver --clear`, `pnpm passenger --clear`).
 5. On the phone, scan each QR code once with Expo Go. Afterwards, switch between the two apps from Expo Go's "Recently opened" list. Each app keeps its own sign-in.
 
-## A. The driver gets verified (Routo Partner, 00001)
+## A. The driver gets verified (Doorway Partner, 00001)
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| A1 | Open Routo Partner and sign in with 00001. | "Become a Routo Partner" (as in Phase 2b). |
+| A1 | Open Doorway Partner and sign in with 00001. | "Become a Doorway Partner" (as in Phase 2b). |
 | A2 | Tap **Start verification**. | The Trips tab, asking for documents. |
 | A3 | Open Documents and upload the **driving licence**: take a photo of anything, and leave the licence number and expiry empty. | Refused: "Enter the licence number" and "Enter the expiry date". |
 | A4 | Enter the number `12345` and an expiry date in the past. | Refused: the number is not as printed, and the licence has expired. |
@@ -60,7 +60,7 @@ The driver and the passengers must be different numbers: nobody can book seats o
 | B4 | In the dashboard, open the driver again. Approve all three documents, then **Approve** the driver. | "Approve" stays unavailable until all three documents are approved. History lists every decision, with your reasons. |
 | B5 | Open the vehicle. Approve its three documents, then the vehicle. | Both queues are empty. |
 
-## C. The driver publishes a trip (Routo Partner, 00001)
+## C. The driver publishes a trip (Doorway Partner, 00001)
 
 | Step | Do | Expect |
 | --- | --- | --- |
@@ -68,12 +68,12 @@ The driver and the passengers must be different numbers: nobody can book seats o
 | C2 | Route **Haldwani → Delhi**, your vehicle, **tomorrow**, time **06:00**. Pickups **Haldwani Bus Stand** and **Rudrapur Bus Stand**; drops **Anand Vihar ISBT** and **Kashmere Gate ISBT**. Seat price **650**, front seat **+50**, third row **−100**. | The preview shows each stop's time (Haldwani 06:00, Rudrapur 06:55, Anand Vihar about 11:40) and what you earn per seat. |
 | C3 | Tap **Publish**. | The trip is listed as published. |
 
-## D. Neha finds the trip and holds two seats (Routo, 00002)
+## D. Neha finds the trip and holds two seats (Doorway, 00002)
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| D1 | Open Routo, sign in with 00002 and complete the profile: Neha Joshi, Female. | The Home tab: **Find a ride**. |
-| D2 | From **Haldwani Bus Stand**, To **Anywhere in Delhi**, day **tomorrow**, **2 passengers**. Tap **Search rides**. | Your trip: 06:00 → about 11:40, "from ₹550", "6 seats left", Toyota Innova Crysta · White · AC, the driver's name and "New on Routo". **No registration number anywhere.** |
+| D1 | Open Doorway, sign in with 00002 and complete the profile: Neha Joshi, Female. | The Home tab: **Find a ride**. |
+| D2 | From **Haldwani Bus Stand**, To **Anywhere in Delhi**, day **tomorrow**, **2 passengers**. Tap **Search rides**. | Your trip: 06:00 → about 11:40, "from ₹550", "6 seats left", Toyota Innova Crysta · White · AC, the driver's name and "New on Doorway". **No registration number anywhere.** |
 | D3 | Try **Cheapest**, a pickup time such as "Before 6 am" (the trip disappears, then "No rides match these filters"), then **Clear filters**. | The list changes with each filter. |
 | D4 | Open the trip. | "Get on at" is preset to 06:00 Haldwani Bus Stand and "Get off at" to Anand Vihar. In the seat map, the driver sits front right and 1A front left at ₹700, labelled "Next to the driver"; 2A, 2B and 2C are ₹650, and 3A and 3C are ₹550. |
 | D5 | Tap **2A** and **2B**, then tap **2C**. | 2A and 2B turn teal. 2C is refused: "You are booking 2 seats. Tap a chosen seat to free it first." The total is ₹1,300. |
@@ -82,13 +82,13 @@ The driver and the passengers must be different numbers: nobody can book seats o
 | D8 | Enter "Asha Rawat", Female, and tap **Hold these 2 seats**. | **Your seats**: a countdown from 8:00, the stops and times, both passengers, a total of ₹1,300 including GST, a greyed **Pay ₹1,300** ("Online payment is coming soon"), and the booking reference. |
 | D9 | Open **My Rides**. | Haldwani to Delhi, tomorrow 06:00, seats 2A and 2B, "Seats held". |
 
-## E. Ravi goes for the same seats (Routo, 00003)
+## E. Ravi goes for the same seats (Doorway, 00003)
 
 **With two phones** (the real test):
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| E1 | On the second phone, open Routo, sign in with 00003 and enter the profile Ravi Kumar, Male. Search as in D2 with **1 passenger** and open the trip. | 2A and 2B are grey and say "Taken"; the rest are free. The result said "4 seats left". |
+| E1 | On the second phone, open Doorway, sign in with 00003 and enter the profile Ravi Kumar, Male. Search as in D2 with **1 passenger** and open the trip. | 2A and 2B are grey and say "Taken"; the rest are free. The result said "4 seats left". |
 | E2 | Tap the grey **2A**. | "Seat 2A is taken." |
 | E3 | On **both** phones, open the trip (Neha with 1 passenger: search again, or the same trip from the results). Both choose **3C**, **Continue**, and fill in the name. Count down together and tap **Hold this seat** at the same moment. | One phone shows the countdown. The other says "Seat 3C was just taken by someone else. Choose another seat." with **Choose other seats**. Holding 3C replaces Neha's earlier hold on 2A and 2B, if she is the one who won. |
 | E4 | Leave the seat map open on one phone while the other holds a free seat. | Within about 10 seconds that seat turns grey on the first phone, without a tap. |
@@ -124,8 +124,8 @@ Start with 3A and 3C free: let go of any hold on them first (E5).
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| G1 | Sign in to **Routo** with the driver's number, 00001, and search as in D2. | The trip is listed and labelled **Your trip**. Opening it shows the seat map but no seat can be chosen, with "You can't book seats on your own trip." |
-| G2 | In Routo Partner, open the trip. | It is still published; held seats are not shown to the driver (D22). |
+| G1 | Sign in to **Doorway** with the driver's number, 00001, and search as in D2. | The trip is listed and labelled **Your trip**. Opening it shows the seat map but no seat can be chosen, with "You can't book seats on your own trip." |
+| G2 | In Doorway Partner, open the trip. | It is still published; held seats are not shown to the driver (D22). |
 | G3 | (Optional) Create a trip leaving in about 90 minutes, then search for it after 30 minutes. | Once bookings close, 60 minutes before departure, it no longer appears in search. |
 
 ## Afterwards

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SharedTrip } from '../lib/track.ts';
 
-/** Leaflet, loaded from its CDN once, the same map Routo shows in the app (D79). */
+/** Leaflet, loaded from its CDN once, the same map the passenger app shows (D79). */
 const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 /** How often the page asks where the car is. */
@@ -47,9 +47,9 @@ export function TrackMap({ token, initial }: { token: string; initial: SharedTri
       if (cancelled || el.current === null || view.current !== null) return;
       const map = L.map(el.current, { zoomControl: true, scrollWheelZoom: false });
       L.tileLayer(TILES, { maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-      const trail = L.polyline([], { color: '#14A38B', weight: 4 }).addTo(map);
+      const trail = L.polyline([], { color: '#168C88', weight: 4 }).addTo(map);
       for (const stop of [initial.pickup, initial.drop]) {
-        L.circleMarker([stop.lat, stop.lng], { radius: 6, color: '#0B4D3F', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(stop.hub).addTo(map);
+        L.circleMarker([stop.lat, stop.lng], { radius: 6, color: '#10264A', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(stop.hub).addTo(map);
       }
       const points = [[initial.pickup.lat, initial.pickup.lng], [initial.drop.lat, initial.drop.lng]];
       if (initial.live.position) points.push([initial.live.position.lat, initial.live.position.lng]);

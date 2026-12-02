@@ -1,4 +1,4 @@
-import { formatRegistration, kycChecklist } from '@routo/shared';
+import { BRAND, formatRegistration, kycChecklist } from '@routo/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -68,7 +68,7 @@ export default async function VehicleReviewPage({ params }: { params: Promise<{ 
               id={vehicle.id}
               approveLabel="Approve vehicle"
               rejectLabel="Send back to driver"
-              reasonLabel="What should the driver fix? They will see this in Routo Partner."
+              reasonLabel={`What should the driver fix? They will see this in ${BRAND.partnerName}.`}
               canApprove={summary.blocked === undefined}
               {...(summary.blocked !== undefined && { blockedReason: summary.blocked })}
               primary

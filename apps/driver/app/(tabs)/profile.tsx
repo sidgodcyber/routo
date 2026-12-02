@@ -16,6 +16,7 @@ export default function Profile() {
     <AccountScreen account={account} busy={busy} onEditProfile={() => router.push('/edit-profile')} onSignOut={onSignOut}>
       <Card>
         <ListRow
+          icon="document-text-outline"
           title="Your documents"
           detail="Licence, police verification, photo"
           {...(data?.driver != null && { right: <StatusBadge {...KYC_STATUS[data.driver.kyc_status]} /> })}
@@ -24,6 +25,7 @@ export default function Profile() {
         {data?.vehicles.map((v) => (
           <ListRow
             key={v.id}
+            icon="car-outline"
             title={formatRegistration(v.registration_number)}
             detail={v.model}
             right={<StatusBadge {...VEHICLE_STATUS[v.status]} />}

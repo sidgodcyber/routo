@@ -1,12 +1,14 @@
 import { usePhoneSignIn } from '@routo/mobile';
+import { BRAND } from '@routo/shared';
 import { PhoneSignInScreen } from '@routo/ui';
 
 export default function SignIn() {
   return (
     <PhoneSignInScreen
       {...usePhoneSignIn()}
-      appName="Routo Partner"
-      tagline="List your trips and fill your seats. Use the same number as in Routo."
+      appName={BRAND.partnerName}
+      brandLabel="Partner"
+      tagline={`${BRAND.partnerTagline} Use the same number as in ${BRAND.name}.`}
     />
   );
 }

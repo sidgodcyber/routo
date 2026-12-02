@@ -8,7 +8,7 @@
  * uploaded as the photo (D68). Whatever is read is checked to really be a
  * photo before it is offered for upload.
  */
-import { KYC_MAX_FILE_BYTES, type KycFileType, sniffKycFileType } from '@routo/shared';
+import { BRAND, KYC_MAX_FILE_BYTES, type KycFileType, sniffKycFileType } from '@routo/shared';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 
@@ -57,8 +57,8 @@ export async function takePhoto(selfie: boolean): Promise<PickResult> {
     return {
       ok: false,
       message: selfie
-        ? 'Routo Partner needs the camera to take your photo. Allow it in your phone\'s settings.'
-        : 'Routo Partner needs the camera for this. Allow it in your phone\'s settings, or choose a photo instead.',
+        ? `${BRAND.partnerName} needs the camera to take your photo. Allow it in your phone's settings.`
+        : `${BRAND.partnerName} needs the camera for this. Allow it in your phone's settings, or choose a photo instead.`,
     };
   }
   return toPicked(

@@ -180,7 +180,7 @@ describe('refunds staff decide on (D87)', () => {
 
   it('sends a staff refund to Razorpay, and refuses anyone who is not staff', async () => {
     const refused = await call(passengerId, { action: 'staff-refund', bookingId, amountPaise: 10_000, note: 'Please refund me' });
-    expect(refused).toEqual({ status: 400, body: { error: 'Only Routo staff can do this.' } });
+    expect(refused).toEqual({ status: 400, body: { error: 'Only staff can do this.' } });
 
     const done = await call(adminId, { action: 'staff-refund', bookingId, amountPaise: 10_000, note: 'Goodwill: pickup was 40 minutes late' });
     expect(done).toMatchObject({ status: 200, body: { refundStatus: 'processed' } });

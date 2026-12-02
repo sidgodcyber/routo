@@ -1,26 +1,21 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors } from '@routo/ui';
+import { Icon, type IconName, colors, fontFamily, size } from '@routo/ui';
 import { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const icon =
   (name: IconName) =>
-  ({ color, size }: { color: ColorValue; size: number }) => (
-    <Ionicons name={name} color={typeof color === 'string' ? color : colors.textMuted} size={size} />
-  );
+  ({ color }: { color: ColorValue }) => <Icon name={name} size="lg" color={typeof color === 'string' ? color : colors.textMuted} />;
 
-/** Routo Partner's tabs: Trips, Earnings, Profile (D45). No Messages tab for now. */
+/** The partner app's tabs: Trips, Earnings, Profile (D45). No Messages tab for now. */
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.accentInk,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.card },
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: size.tabBar + 8, paddingTop: 6 },
+        tabBarLabelStyle: { fontFamily: fontFamily.bodyMedium, fontSize: 12 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Trips', tabBarIcon: icon('car-outline') }} />

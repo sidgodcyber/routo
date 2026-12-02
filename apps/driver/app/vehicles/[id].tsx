@@ -1,4 +1,4 @@
-import { formatRegistration, kycChecklist } from '@routo/shared';
+import { BRAND, formatRegistration, kycChecklist } from '@routo/shared';
 import { AppText, Card, ErrorBanner, LoadingScreen, MessageScreen, Row, Screen, StatusBadge } from '@routo/ui';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { DocumentChecklist } from '../../components/document-checklist.tsx';
@@ -30,7 +30,7 @@ export default function Vehicle() {
         <AppText variant="heading">{formatRegistration(vehicle.registration_number)}</AppText>
         <StatusBadge {...status} />
         {vehicle.status === 'rejected' && vehicle.review_note !== null && (
-          <AppText>Routo says: {vehicle.review_note}. Upload the corrected papers and it goes back for review.</AppText>
+          <AppText>{BRAND.name} says: {vehicle.review_note}. Upload the corrected papers and it goes back for review.</AppText>
         )}
         <Row label="Vehicle" value={[vehicle.make, vehicle.model, vehicle.color].filter(Boolean).join(' · ')} />
         <Row label="Seats" value={vehicle.layout.name} />

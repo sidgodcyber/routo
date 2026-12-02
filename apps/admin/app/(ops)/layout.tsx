@@ -1,3 +1,4 @@
+import { BRAND } from '@routo/shared';
 import type { ReactNode } from 'react';
 import { NavLink } from '../../components/nav-link.tsx';
 import { RouteMark } from '../../components/route-mark.tsx';
@@ -15,7 +16,7 @@ function Count({ n, label, alert = false }: { n: number; label: string; alert?: 
   );
 }
 
-/** The tinted frame: Routo's mark and scope, the work grouped by when it is done, and who is signed in. */
+/** The tinted frame: the brand's mark and scope, the work grouped by when it is done, and who is signed in. */
 export default async function OpsLayout({ children }: { children: ReactNode }) {
   const { client, email } = await requireAdmin();
   const o = await fetchOverview(client);
@@ -26,7 +27,7 @@ export default async function OpsLayout({ children }: { children: ReactNode }) {
         <div className="brand">
           <RouteMark />
           <div>
-            <div className="brand-name">Routo</div>
+            <div className="brand-name">{BRAND.name}</div>
             <div className="brand-scope">Operations</div>
           </div>
         </div>

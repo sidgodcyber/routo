@@ -87,7 +87,7 @@ describe('SOS texts to on-call staff (D81, D82)', () => {
 
     const [text] = await texts(alert);
     expect(text).toMatchObject({ purpose: 'sos_oncall', status: 'queued', to_phone: '919999900011', error: null });
-    expect(text!.body).toMatch(/^Routo SOS\. \d\d:\d\d: Asha Rawat \+91 \d{5} \d{5}, Haldwani to Delhi, UK04[A-Z]{2}\d{4}, driver Mohan Bisht \+91 /);
+    expect(text!.body).toMatch(/^SOS alert\. \d\d:\d\d: Asha Rawat \+91 \d{5} \d{5}, Haldwani to Delhi, UK04[A-Z]{2}\d{4}, driver Mohan Bisht \+91 /);
     expect(text!.body).toContain('Map: https://www.openstreetmap.org/?mlat=29.21000&mlon=79.51000');
     expect(text!.body.length).toBeLessThanOrEqual(320);
   });
@@ -117,7 +117,7 @@ describe('SOS texts to on-call staff (D81, D82)', () => {
       ['sos_oncall', 'queued', '919999900011'],
       ['sos_backup', 'queued', '919999900012'],
     ]);
-    expect(sent[1]!.body).toMatch(/^Routo SOS, nobody has picked it up yet\. /);
+    expect(sent[1]!.body).toMatch(/^SOS alert, nobody has picked it up yet\. /);
   });
 
   it('does not text the backup once someone is on it, or for an alert over an hour old', async () => {
@@ -245,7 +245,7 @@ describe('the overview (D83)', () => {
     expect(Object.keys(after)).toEqual(
       expect.arrayContaining(['complaints_overdue', 'kyc_drivers', 'refunds_to_send', 'trips_today', 'oncall_set', 'texts_not_delivered']),
     );
-    expect(await refusal(asUser(await createUser(), 'select public.ops_overview()'))).toEqual({ code: RT, message: 'Only Routo staff can do this.' });
+    expect(await refusal(asUser(await createUser(), 'select public.ops_overview()'))).toEqual({ code: RT, message: 'Only staff can do this.' });
   });
 });
 
@@ -329,7 +329,7 @@ describe('complaints (D24, D84)', () => {
     });
     expect(await refusal(asUser(admin, `select public.complaint_log('9000000000', null, 'other', 'Something went wrong here.')`))).toEqual({
       code: RT,
-      message: 'No Routo account has this phone number.',
+      message: 'No account has this phone number.',
     });
     expect(await refusal(asUser(passenger, `select public.complaint_log($1, null, 'other', 'Something went wrong here.')`, [phone]))).toMatchObject({ code: RT });
   });
@@ -406,7 +406,7 @@ describe('hubs and routes (rule 3, D85)', () => {
     const [haldwani] = await sql<{ id: string }>(`select id from public.cities where slug = 'haldwani'`);
     expect(await refusal(asUser(await createUser(), `select public.hub_save(null, $1, 'Mine', null, null, 29.2, 79.5)`, [haldwani!.id]))).toEqual({
       code: RT,
-      message: 'Only Routo staff can do this.',
+      message: 'Only staff can do this.',
     });
   });
 
@@ -585,7 +585,7 @@ describe('refunds staff send or decide on (D87)', () => {
     const booking = await paidBooking(passenger, t, ['2A']);
     expect(await refusal(sql('select public.refund_by_staff($1, 100, $2, $3)', [booking.id, 'I want money back', passenger]))).toEqual({
       code: RT,
-      message: 'Only Routo staff can do this.',
+      message: 'Only staff can do this.',
     });
     expect(await refusal(sql('select public.refund_by_staff($1, 100, $2, $3)', [booking.id, 'no', await createAdmin()]))).toMatchObject({ code: RT });
     expect((await pgError(asUser(await createAdmin(), 'select public.refund_by_staff($1, 100, $2, $3)', [booking.id, 'From a client', passenger]))).code).toBe(

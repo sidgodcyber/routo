@@ -1,5 +1,5 @@
 import { addVehicle, useAction, useSession } from '@routo/mobile';
-import { LAYOUT_CHOICES, type LayoutCode, type VehicleFormErrors, type VehicleFormInput, parseVehicleForm } from '@routo/shared';
+import { BRAND, LAYOUT_CHOICES, type LayoutCode, type VehicleFormErrors, type VehicleFormInput, parseVehicleForm } from '@routo/shared';
 import { AppText, Button, Card, ChoiceChips, ErrorBanner, Screen, SwitchRow, TextField } from '@routo/ui';
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -43,7 +43,7 @@ export default function NewVehicle() {
   return (
     <Screen>
       <AppText tone="muted">
-        Only commercial (yellow-plate) vehicles can be listed on Routo. Next you will add photos of the RC, permit and
+        Only commercial (yellow-plate) vehicles can be listed on {BRAND.name}. Next you will add photos of the RC, permit and
         insurance.
       </AppText>
       <Card>
@@ -84,7 +84,7 @@ export default function NewVehicle() {
         />
         {input.layout === 'tempo_12' && (
           <AppText variant="small" tone="muted">
-            Tempo travellers can only be booked as a whole vehicle, which Routo does not offer yet. You can add it now
+            Tempo travellers can only be booked as a whole vehicle, which {BRAND.name} does not offer yet. You can add it now
             and list it later.
           </AppText>
         )}

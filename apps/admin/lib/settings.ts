@@ -41,7 +41,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
   {
     title: 'Money',
     fields: [
-      { key: 'commissionBps', label: 'Commission', help: 'Routo’s share of each fare, before GST. Never above 20% (rule 9). New bookings only.', unit: 'percent', min: 0, max: 20 },
+      { key: 'commissionBps', label: 'Commission', help: 'The platform’s share of each fare, before GST. Never above 20% (rule 9). New bookings only.', unit: 'percent', min: 0, max: 20 },
       { key: 'gstRateBps', label: 'GST rate', help: 'GST inside the listed seat price. Confirm with the CA before changing.', unit: 'percent', min: 0, max: 28 },
     ],
   },

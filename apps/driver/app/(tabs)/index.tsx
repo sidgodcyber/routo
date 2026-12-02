@@ -1,13 +1,14 @@
 import { type TripSummary, fetchMyTrips, friendlyError, useSession } from '@routo/mobile';
-import { type PartnerStage, formatINR, formatIndiaDateTime, formatRegistration, partnerStage } from '@routo/shared';
-import { AppText, Button, Card, ErrorBanner, ListRow, LoadingScreen, Screen, StatusBadge } from '@routo/ui';
+import { BRAND, type PartnerStage, formatDayLabel, formatINR, formatRegistration, indiaDate, indiaTime, partnerStage } from '@routo/shared';
+import { AppText, Button, Card, ErrorBanner, Icon, ListRow, LoadingScreen, Screen, StatusBadge, Wordmark, colors, spacing } from '@routo/ui';
+import { Pressable, View } from 'react-native';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { TRIP_STATUS, VEHICLE_STATUS } from '../../lib/labels.ts';
 import { usePartnerData } from '../../lib/use-partner-data.ts';
 
 /**
- * Routo Partner's home. Until the driver and a vehicle are approved it shows
+ * The partner app's home. Until the driver and a vehicle are approved it shows
  * the next step; after that, creating trips and the driver's trips.
  */
 export default function Trips() {
@@ -25,6 +26,7 @@ export default function Trips() {
   const stage = partnerStage(data.driver?.kyc_status ?? null, data.vehicles);
   return (
     <Screen>
+      <Wordmark height={26} name={BRAND.name} label="Partner" />
       <AppText variant="title">Your trips</AppText>
       <ErrorBanner message={error} />
       {stage.stage === 'ready' ? (
@@ -57,7 +59,7 @@ function NextStep({
       return (
         <Card>
           <AppText variant="heading">{stage.rejected ? 'Your documents need changes' : 'Get verified'}</AppText>
-          {stage.rejected && rejectionReason !== null && <AppText>Routo says: {rejectionReason}</AppText>}
+          {stage.rejected && rejectionReason !== null && <AppText>{BRAND.name} says: {rejectionReason}</AppText>}
           <AppText tone="muted">
             Upload your driving licence, police verification and a photo of yourself, then send them for review.
           </AppText>
@@ -67,7 +69,7 @@ function NextStep({
     case 'in-review':
       return (
         <Card>
-          <AppText variant="heading">Routo is checking your documents</AppText>
+          <AppText variant="heading">{BRAND.name} is checking your documents</AppText>
           <AppText tone="muted">
             You can add your vehicle while you wait. You can list trips once you and your vehicle are approved.
           </AppText>
@@ -79,7 +81,7 @@ function NextStep({
       return (
         <Card>
           <AppText variant="heading">Your account is on hold</AppText>
-          <AppText tone="muted">You cannot list trips for now. Contact Routo to find out why.</AppText>
+          <AppText tone="muted">You cannot list trips for now. Contact {BRAND.name} to find out why.</AppText>
         </Card>
       );
     case 'add-vehicle':
@@ -95,7 +97,7 @@ function NextStep({
     case 'vehicle-in-review':
       return (
         <Card>
-          <AppText variant="heading">Routo is checking your vehicle</AppText>
+          <AppText variant="heading">{BRAND.name} is checking your vehicle</AppText>
           <AppText tone="muted">Make sure its RC, permit and insurance are uploaded. You can list trips once it is approved.</AppText>
           {vehicles.map((v) => (
             <ListRow
@@ -131,25 +133,49 @@ function TripList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (id: str
 
   return (
     <>
-      <Button label="Create a trip" onPress={onCreate} />
+      <Button label="Create a trip" onPress={onCreate} icon="add" />
       <ErrorBanner message={error} />
-      {trips !== null && (
-        <Card>
-          {trips.length === 0 ? (
-            <AppText tone="muted">No upcoming trips. Create one and passengers can book its seats.</AppText>
-          ) : (
-            trips.map((t) => (
-              <ListRow
+      {trips !== null &&
+        (trips.length === 0 ? (
+          <Card soft>
+            <AppText variant="heading">No upcoming trips</AppText>
+            <AppText tone="secondary">Create one and passengers can book its seats.</AppText>
+          </Card>
+        ) : (
+          trips.map((t) => {
+            const at = new Date(t.departureAt);
+            return (
+              <Pressable
                 key={t.id}
-                title={`${t.origin} → ${t.destination}`}
-                detail={`${formatIndiaDateTime(new Date(t.departureAt))}${t.basePricePaise === null ? '' : ` · ${formatINR(t.basePricePaise)} a seat`}`}
-                right={<StatusBadge {...TRIP_STATUS[t.status]} />}
                 onPress={() => onOpen(t.id)}
-              />
-            ))
-          )}
-        </Card>
-      )}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.origin} to ${t.destination}, ${formatDayLabel(indiaDate(at))} at ${indiaTime(at)}, ${TRIP_STATUS[t.status].label}`}
+                style={({ pressed }) => pressed && { opacity: 0.7 }}
+              >
+                <Card>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                        <AppText variant="heading">{t.origin}</AppText>
+                        <Icon name="arrow-forward" size="sm" color={colors.accent} />
+                        <AppText variant="heading">{t.destination}</AppText>
+                      </View>
+                      <AppText variant="small" tone="secondary">
+                        {formatDayLabel(indiaDate(at))}, {indiaTime(at)} · {t.vehicle}
+                      </AppText>
+                    </View>
+                    <StatusBadge {...TRIP_STATUS[t.status]} />
+                  </View>
+                  {t.basePricePaise !== null && (
+                    <AppText variant="label">
+                      {formatINR(t.basePricePaise)} <AppText variant="small" tone="muted">a seat</AppText>
+                    </AppText>
+                  )}
+                </Card>
+              </Pressable>
+            );
+          })
+        ))}
     </>
   );
 }

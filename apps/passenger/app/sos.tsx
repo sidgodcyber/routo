@@ -1,5 +1,6 @@
 import { EMERGENCY_NUMBERS, raiseSos, useAction, useSession } from '@routo/mobile';
-import { AppText, Button, Card, ErrorBanner, ListRow, Screen, Stack } from '@routo/ui';
+import { BRAND } from '@routo/shared';
+import { AppText, Button, Card, ErrorBanner, Icon, ListRow, Screen, Stack, colors } from '@routo/ui';
 import * as Location from 'expo-location';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -24,7 +25,7 @@ async function whereAmI(): Promise<{ lat: number; lng: number } | null> {
 }
 
 /**
- * SOS (D81): alerts Routo's team with the passenger's position and trip, and
+ * SOS (D81): alerts the safety team with the passenger's position and trip, and
  * shows the emergency numbers to call. Location is asked for only here, in
  * the foreground (D42).
  */
@@ -37,12 +38,14 @@ export default function Sos() {
   return (
     <Screen>
       <Stack gap="lg">
-        <AppText variant="title">SOS</AppText>
         {sent === null ? (
           <Card>
-            <AppText>This alerts Routo&apos;s safety team at once, with your location and your trip. Then call for help below if you need it.</AppText>
+            <Icon name="warning-outline" size="lg" color={colors.danger} />
+            <AppText variant="title">Need help now?</AppText>
+            <AppText tone="secondary">This alerts {BRAND.safetyTeam} at once, with your location and your trip. Then call for help below if you need it.</AppText>
             <ErrorBanner message={send.error} />
             <Button
+              variant="danger"
               label="Send SOS now"
               busy={send.busy}
               onPress={() =>
@@ -55,18 +58,19 @@ export default function Sos() {
             />
           </Card>
         ) : (
-          <Card>
-            <AppText variant="label">Routo&apos;s safety team has been alerted.</AppText>
-            <AppText tone="muted">
+          <Card soft>
+            <Icon name="checkmark-circle-outline" size="lg" color={colors.accentInk} />
+            <AppText variant="heading">{BRAND.safetyTeam} has been alerted</AppText>
+            <AppText tone="secondary">
               {sent.located ? 'Your location was sent with it.' : 'Your location could not be found, so it was sent without it.'} If you are in danger, call
               112 now.
             </AppText>
           </Card>
         )}
         <Card>
-          <AppText variant="label">Call for help</AppText>
+          <AppText variant="heading">Call for help</AppText>
           {EMERGENCY_NUMBERS.map((n) => (
-            <ListRow key={n.number} title={n.number} detail={n.label} onPress={() => void Linking.openURL(`tel:${n.number}`)} accessibilityHint="Calls this number" />
+            <ListRow key={n.number} icon="call-outline" title={n.number} detail={n.label} onPress={() => void Linking.openURL(`tel:${n.number}`)} accessibilityHint="Calls this number" />
           ))}
         </Card>
       </Stack>
