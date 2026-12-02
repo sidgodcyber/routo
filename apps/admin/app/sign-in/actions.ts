@@ -35,7 +35,7 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
     await client.auth.signOut();
     return { error: 'This account is not a Routo admin.', email };
   }
-  redirect('/kyc');
+  redirect('/');
 }
 
 export async function signOut(): Promise<void> {

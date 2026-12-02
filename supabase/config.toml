@@ -458,3 +458,9 @@ verify_jwt = true
 
 [functions.razorpay-webhook]
 verify_jwt = false
+
+# Phase 7: text messages (D82). The database asks it to deliver queued SOS texts
+# without a user, and Supabase Auth's Send SMS hook signs its requests instead
+# of sending a JWT; it only ever sends what the database queued.
+[functions.send-sms]
+verify_jwt = false

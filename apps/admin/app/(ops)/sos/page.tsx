@@ -3,7 +3,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AutoRefresh, SosButtons } from '../../../components/sos-forms.tsx';
 import { dateTime } from '../../../lib/format.ts';
-import { type SosAlert, fetchSosAlerts, mapLink } from '../../../lib/sos.ts';
+import { indiaTime } from '@routo/shared';
+import { fetchAlertContacts } from '../../../lib/settings.ts';
+import { type SosAlert, describeText, fetchSosAlerts, fetchSosTexts, mapLink } from '../../../lib/sos.ts';
 import { requireAdmin } from '../../../lib/session.ts';
 import { acknowledgeSosAction, resolveSosAction } from './actions.ts';
 
@@ -25,7 +27,8 @@ export default async function SosPage({ searchParams }: { searchParams: Promise<
   const { client } = await requireAdmin();
   const { all } = await searchParams;
   const showAll = all === '1';
-  const alerts = await fetchSosAlerts(client, showAll);
+  const [alerts, contacts] = await Promise.all([fetchSosAlerts(client, showAll), fetchAlertContacts(client)]);
+  const texts = await fetchSosTexts(client, alerts.map((a) => a.id));
   const open = alerts.filter((a) => a.status === 'open').length;
 
   return (
@@ -42,6 +45,12 @@ export default async function SosPage({ searchParams }: { searchParams: Promise<
           {showAll ? 'Hide resolved' : 'Show resolved too'}
         </Link>
       </div>
+
+      {contacts.oncallPhone === null && (
+        <p className="notice">
+          No on-call number is set, so a new SOS texts nobody. <Link className="text-link" href="/settings#on-call">Set the on-call number</Link>
+        </p>
+      )}
 
       {alerts.length === 0 ? (
         <p className="empty-frame">{showAll ? 'No SOS has been raised.' : 'Nothing needs attention.'}</p>
@@ -99,6 +108,18 @@ export default async function SosPage({ searchParams }: { searchParams: Promise<
                     )}
                   </div>
                 </div>
+                {(texts.get(a.id) ?? []).length > 0 && (
+                  <ul className="sos-texts" aria-label="Texts to staff">
+                    {(texts.get(a.id) ?? []).map((t) => {
+                      const line = describeText(t, (iso) => indiaTime(new Date(iso)));
+                      return (
+                        <li key={t.purpose} className={line.ok ? 'muted' : 'text-problem'}>
+                          {line.text}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
                 {a.status === 'resolved' ? (
                   <p className="muted">Resolved {a.resolvedAt === null ? '' : dateTime(a.resolvedAt)}: {a.resolutionNote}</p>
                 ) : (

@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_log": {
+            "alert_contacts": {
+                  Row: {
+                    "backup_name": string | null,"backup_phone": string | null,"id": boolean,"oncall_name": string | null,"oncall_phone": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "backup_name"?: string | null,"backup_phone"?: string | null,"id"?: boolean,"oncall_name"?: string | null,"oncall_phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "backup_name"?: string | null,"backup_phone"?: string | null,"id"?: boolean,"oncall_name"?: string | null,"oncall_phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "alert_contacts_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"after": Json | null,"before": Json | null,"created_at": string,"entity": string,"entity_id": string | null,"id": number
                   }
@@ -435,14 +455,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "booking_cutoff_minutes": number,"cancellation_fee_bps": number,"cancellation_fee_cap_paise": number,"cancellation_window_hours": number,"commission_bps": number,"complaint_response_hours": number,"gst_rate_bps": number,"id": boolean,"max_held_seats_per_account": number,"payment_window_minutes": number,"police_verification_max_age_months": number,"refund_after_booking_close": boolean,"seat_hold_minutes": number,"trip_start_window_minutes": number,"unpaid_hold_block_hours": number,"unpaid_holds_per_trip_limit": number,"updated_at": string,"updated_by": string | null
+                    "booking_cutoff_minutes": number,"cancellation_fee_bps": number,"cancellation_fee_cap_paise": number,"cancellation_window_hours": number,"commission_bps": number,"complaint_response_hours": number,"gst_rate_bps": number,"id": boolean,"max_held_seats_per_account": number,"payment_window_minutes": number,"police_verification_max_age_months": number,"refund_after_booking_close": boolean,"seat_hold_minutes": number,"sos_backup_after_minutes": number,"trip_start_window_minutes": number,"unpaid_hold_block_hours": number,"unpaid_holds_per_trip_limit": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"trip_start_window_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"sos_backup_after_minutes"?: number,"trip_start_window_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"trip_start_window_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "booking_cutoff_minutes"?: number,"cancellation_fee_bps"?: number,"cancellation_fee_cap_paise"?: number,"cancellation_window_hours"?: number,"commission_bps"?: number,"complaint_response_hours"?: number,"gst_rate_bps"?: number,"id"?: boolean,"max_held_seats_per_account"?: number,"payment_window_minutes"?: number,"police_verification_max_age_months"?: number,"refund_after_booking_close"?: boolean,"seat_hold_minutes"?: number,"sos_backup_after_minutes"?: number,"trip_start_window_minutes"?: number,"unpaid_hold_block_hours"?: number,"unpaid_holds_per_trip_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -686,6 +706,26 @@ isOneToOne: false
       columns: ["changed_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sms_messages": {
+                  Row: {
+                    "attempts": number,"body": string,"claimed_at": string | null,"created_at": string,"error": string | null,"id": string,"next_attempt_at": string,"provider": string | null,"provider_ref": string | null,"purpose": Database["public"]['Enums']["sms_purpose"],"sent_at": string | null,"sos_alert_id": string,"status": Database["public"]['Enums']["sms_status"],"to_name": string | null,"to_phone": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"body": string,"claimed_at"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"next_attempt_at"?: string,"provider"?: string | null,"provider_ref"?: string | null,"purpose": Database["public"]['Enums']["sms_purpose"],"sent_at"?: string | null,"sos_alert_id": string,"status"?: Database["public"]['Enums']["sms_status"],"to_name"?: string | null,"to_phone"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"body"?: string,"claimed_at"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"next_attempt_at"?: string,"provider"?: string | null,"provider_ref"?: string | null,"purpose"?: Database["public"]['Enums']["sms_purpose"],"sent_at"?: string | null,"sos_alert_id"?: string,"status"?: Database["public"]['Enums']["sms_status"],"to_name"?: string | null,"to_phone"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sms_messages_sos_alert_id_fkey"
+      columns: ["sos_alert_id"]
+isOneToOne: false
+      referencedRelation: "sos_alerts"
       referencedColumns: ["id"]
     }
                   ]
@@ -979,14 +1019,36 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "booking_cancel":
+            "booking_admin_view":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"booking_cancel":
 { Args: { "p_booking_id": string,"p_user_id": string }; Returns: {
               "refund_id": string,"refund_paise": number
+            }[]
+                           },
+"booking_search":
+{ Args: { "p_query": string }; Returns: {
+              "code": string,"created_at": string,"departure_at": string,"id": string,"passenger_name": string,"passenger_phone": string,"seats": number,"status": Database["public"]['Enums']["booking_status"],"total_paise": number,"trip_id": string,"trip_label": string
             }[]
                            },
 "cancellation_quote":
 { Args: { "p_booking_id": string }; Returns: {
               "fee_paise": number,"price_paise": number,"refund_paise": number,"seat_code": string,"tier": string
+            }[]
+                           },
+"city_add":
+{ Args: { "p_name": string,"p_state": string }; Returns: string
+                           },
+"complaint_detail":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"complaint_log":
+{ Args: { "p_booking_code": string,"p_category": Database["public"]['Enums']["complaint_category"],"p_description": string,"p_phone": string }; Returns: string
+                           },
+"complaint_queue":
+{ Args: { "p_closed"?: boolean }; Returns: {
+              "assigned_to_name": string,"booking_code": string,"category": Database["public"]['Enums']["complaint_category"],"created_at": string,"id": string,"raised_by_driver": boolean,"raised_by_name": string,"raised_by_phone": string,"resolved_at": string,"respond_by": string,"status": Database["public"]['Enums']["complaint_status"],"summary": string,"trip_label": string
             }[]
                            },
 "create_trip":
@@ -995,7 +1057,18 @@ isOneToOne: false
 "hold_seats":
 { Args: { "p_drop_stop_id": string,"p_passengers": Json,"p_pickup_stop_id": string,"p_trip_id": string }; Returns: string
                            },
+"hub_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address": string,"city_id": string,"city_name": string,"id": string,"is_active": boolean,"landmark": string,"lat": number,"lng": number,"name": string,"routes": number,"upcoming_trips": number
+            }[]
+                           },
+"hub_save":
+{ Args: { "p_address": string,"p_city_id": string,"p_id": string,"p_landmark": string,"p_lat": number,"p_lng": number,"p_name": string }; Returns: string
+                           },
 "my_account":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ops_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "payment_confirm":
@@ -1023,6 +1096,12 @@ isOneToOne: false
 "refund_by_provider_id":
 { Args: { "p_provider_refund_id": string }; Returns: string
                            },
+"refund_by_staff":
+{ Args: { "p_amount_paise": number,"p_booking_id": string,"p_note": string,"p_user_id": string }; Returns: string
+                           },
+"refund_mark_sent":
+{ Args: { "p_reference": string,"p_refund_id": string }; Returns: undefined
+                           },
 "refund_record":
 { Args: { "p_note"?: string,"p_provider_refund_id": string,"p_refund_id": string,"p_status": Database["public"]['Enums']["refund_status"] }; Returns: undefined
                            },
@@ -1039,6 +1118,18 @@ isOneToOne: false
 "release_hold":
 { Args: { "p_booking_id": string }; Returns: undefined
                            },
+"route_add":
+{ Args: { "p_dest_city_id": string,"p_distance_km": number,"p_origin_city_id": string,"p_typical_minutes": number }; Returns: string
+                           },
+"route_stop_add":
+{ Args: { "p_hub_id": string,"p_kind": Database["public"]['Enums']["stop_kind"],"p_offset_minutes": number,"p_route_id": string }; Returns: undefined
+                           },
+"route_stop_move":
+{ Args: { "p_earlier": boolean,"p_hub_id": string,"p_route_id": string }; Returns: undefined
+                           },
+"route_stop_remove":
+{ Args: { "p_hub_id": string,"p_route_id": string }; Returns: undefined
+                           },
 "search_trips":
 { Args: { "p_date": string,"p_from_hub_ids": (string)[],"p_passengers"?: number,"p_to_hub_ids": (string)[] }; Returns: {
               "booking_closes_at": string,"compare_at_fare_paise": number,"driver_name": string,"driver_rating": number,"driver_rating_count": number,"drop_at": string,"drop_hub_name": string,"drop_stop_id": string,"has_ac": boolean,"is_own_trip": boolean,"is_return_deal": boolean,"layout_code": string,"max_price_paise": number,"min_price_paise": number,"pickup_at": string,"pickup_hub_name": string,"pickup_stop_id": string,"seats_left": number,"trip_id": string,"vehicle_color": string,"vehicle_make": string,"vehicle_model": string
@@ -1046,6 +1137,11 @@ isOneToOne: false
                            },
 "send_sms_without_provider":
 { Args: { "event": Json }; Returns: Json
+                           },
+"settings_history_list":
+{ Args: { "p_limit"?: number }; Returns: {
+              "changed_at": string,"changed_by": string,"new_values": Json,"old_values": Json
+            }[]
                            },
 "share_link_create":
 { Args: { "p_booking_id": string }; Returns: {
@@ -1058,6 +1154,14 @@ isOneToOne: false
 "share_link_view":
 { Args: { "p_token": string }; Returns: Json
                            },
+"sms_claim":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,"body": string,"id": string,"to_phone": string
+            }[]
+                           },
+"sms_report":
+{ Args: { "p_error": string,"p_id": string,"p_outcome": string,"p_provider": string,"p_provider_ref": string }; Returns: undefined
+                           },
 "sos_list":
 { Args: { "p_include_resolved"?: boolean }; Returns: {
               "acknowledged_at": string,"created_at": string,"driver_name": string,"driver_phone": string,"id": string,"lat": number,"lng": number,"message": string,"raised_by_name": string,"raised_by_phone": string,"resolution_note": string,"resolved_at": string,"status": Database["public"]['Enums']["sos_status"],"trip_id": string,"trip_label": string,"vehicle": string
@@ -1065,6 +1169,9 @@ isOneToOne: false
                            },
 "sos_raise":
 { Args: { "p_booking_id": string,"p_lat": number,"p_lng": number,"p_message"?: string }; Returns: string
+                           },
+"trip_admin_view":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "trip_cancel":
 { Args: { "p_reason": string,"p_trip_id": string,"p_user_id": string }; Returns: {
@@ -1096,6 +1203,11 @@ isOneToOne: false
 "trip_start":
 { Args: { "p_selfie_path": string,"p_trip_id": string }; Returns: undefined
                            },
+"trips_on_day":
+{ Args: { "p_day": string }; Returns: {
+              "departure_at": string,"driver_name": string,"driver_phone": string,"ended_at": string,"id": string,"label": string,"last_position_at": string,"registration": string,"seats_booked": number,"seats_total": number,"started_at": string,"status": Database["public"]['Enums']["trip_status"]
+            }[]
+                           },
 "unpaid_hold_accounts":
 { Args: { "p_days"?: number }; Returns: {
               "full_name": string,"last_at": string,"passenger_id": string,"phone": string,"trips": number,"unpaid_holds": number
@@ -1103,7 +1215,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "booking_mode": "seat"|"whole_vehicle","booking_seat_status": "active"|"cancelled"|"released","booking_status": "pending_payment"|"confirmed"|"completed"|"cancelled"|"expired","cancel_actor": "passenger"|"driver"|"admin"|"system","complaint_category": "driver_behaviour"|"vehicle_condition"|"safety"|"payment_or_refund"|"delay_or_no_show"|"passenger_behaviour"|"other","complaint_status": "open"|"in_review"|"resolved"|"rejected","face_match_status": "not_checked"|"matched"|"mismatch","gender": "female"|"male"|"other"|"undisclosed","kyc_doc_type": "driving_licence"|"police_verification"|"photo"|"vehicle_rc"|"permit"|"insurance","kyc_status": "draft"|"submitted"|"approved"|"rejected"|"suspended","ledger_entry_type": "trip_fare"|"commission"|"refund_reversal"|"adjustment"|"payout","payment_status": "created"|"authorized"|"captured"|"failed","payout_status": "pending"|"paid"|"failed"|"cancelled","plate_type": "commercial"|"private","rating_direction": "passenger_to_driver"|"driver_to_passenger","refund_reason": "passenger_cancellation"|"driver_cancellation"|"paid_after_hold_expired"|"admin_decision"|"duplicate_payment","refund_status": "pending"|"processed"|"failed","review_status": "pending"|"approved"|"rejected","seat_class": "front"|"middle"|"third_row","seat_status": "available"|"held"|"booked"|"blocked","sos_status": "open"|"acknowledged"|"resolved","stop_kind": "pickup"|"drop","trip_status": "draft"|"scheduled"|"booking_closed"|"in_progress"|"completed"|"cancelled","user_role": "passenger"|"driver"|"admin","vehicle_status": "pending"|"approved"|"rejected"|"suspended"
+            "booking_mode": "seat"|"whole_vehicle","booking_seat_status": "active"|"cancelled"|"released","booking_status": "pending_payment"|"confirmed"|"completed"|"cancelled"|"expired","cancel_actor": "passenger"|"driver"|"admin"|"system","complaint_category": "driver_behaviour"|"vehicle_condition"|"safety"|"payment_or_refund"|"delay_or_no_show"|"passenger_behaviour"|"other","complaint_status": "open"|"in_review"|"resolved"|"rejected","face_match_status": "not_checked"|"matched"|"mismatch","gender": "female"|"male"|"other"|"undisclosed","kyc_doc_type": "driving_licence"|"police_verification"|"photo"|"vehicle_rc"|"permit"|"insurance","kyc_status": "draft"|"submitted"|"approved"|"rejected"|"suspended","ledger_entry_type": "trip_fare"|"commission"|"refund_reversal"|"adjustment"|"payout","payment_status": "created"|"authorized"|"captured"|"failed","payout_status": "pending"|"paid"|"failed"|"cancelled","plate_type": "commercial"|"private","rating_direction": "passenger_to_driver"|"driver_to_passenger","refund_reason": "passenger_cancellation"|"driver_cancellation"|"paid_after_hold_expired"|"admin_decision"|"duplicate_payment","refund_status": "pending"|"processed"|"failed","review_status": "pending"|"approved"|"rejected","seat_class": "front"|"middle"|"third_row","seat_status": "available"|"held"|"booked"|"blocked","sms_purpose": "sos_oncall"|"sos_backup","sms_status": "queued"|"sending"|"sent"|"failed"|"not_sent","sos_status": "open"|"acknowledged"|"resolved","stop_kind": "pickup"|"drop","trip_status": "draft"|"scheduled"|"booking_closed"|"in_progress"|"completed"|"cancelled","user_role": "passenger"|"driver"|"admin","vehicle_status": "pending"|"approved"|"rejected"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1223,7 +1335,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "booking_mode": ["seat", "whole_vehicle"],"booking_seat_status": ["active", "cancelled", "released"],"booking_status": ["pending_payment", "confirmed", "completed", "cancelled", "expired"],"cancel_actor": ["passenger", "driver", "admin", "system"],"complaint_category": ["driver_behaviour", "vehicle_condition", "safety", "payment_or_refund", "delay_or_no_show", "passenger_behaviour", "other"],"complaint_status": ["open", "in_review", "resolved", "rejected"],"face_match_status": ["not_checked", "matched", "mismatch"],"gender": ["female", "male", "other", "undisclosed"],"kyc_doc_type": ["driving_licence", "police_verification", "photo", "vehicle_rc", "permit", "insurance"],"kyc_status": ["draft", "submitted", "approved", "rejected", "suspended"],"ledger_entry_type": ["trip_fare", "commission", "refund_reversal", "adjustment", "payout"],"payment_status": ["created", "authorized", "captured", "failed"],"payout_status": ["pending", "paid", "failed", "cancelled"],"plate_type": ["commercial", "private"],"rating_direction": ["passenger_to_driver", "driver_to_passenger"],"refund_reason": ["passenger_cancellation", "driver_cancellation", "paid_after_hold_expired", "admin_decision", "duplicate_payment"],"refund_status": ["pending", "processed", "failed"],"review_status": ["pending", "approved", "rejected"],"seat_class": ["front", "middle", "third_row"],"seat_status": ["available", "held", "booked", "blocked"],"sos_status": ["open", "acknowledged", "resolved"],"stop_kind": ["pickup", "drop"],"trip_status": ["draft", "scheduled", "booking_closed", "in_progress", "completed", "cancelled"],"user_role": ["passenger", "driver", "admin"],"vehicle_status": ["pending", "approved", "rejected", "suspended"]
+            "booking_mode": ["seat", "whole_vehicle"],"booking_seat_status": ["active", "cancelled", "released"],"booking_status": ["pending_payment", "confirmed", "completed", "cancelled", "expired"],"cancel_actor": ["passenger", "driver", "admin", "system"],"complaint_category": ["driver_behaviour", "vehicle_condition", "safety", "payment_or_refund", "delay_or_no_show", "passenger_behaviour", "other"],"complaint_status": ["open", "in_review", "resolved", "rejected"],"face_match_status": ["not_checked", "matched", "mismatch"],"gender": ["female", "male", "other", "undisclosed"],"kyc_doc_type": ["driving_licence", "police_verification", "photo", "vehicle_rc", "permit", "insurance"],"kyc_status": ["draft", "submitted", "approved", "rejected", "suspended"],"ledger_entry_type": ["trip_fare", "commission", "refund_reversal", "adjustment", "payout"],"payment_status": ["created", "authorized", "captured", "failed"],"payout_status": ["pending", "paid", "failed", "cancelled"],"plate_type": ["commercial", "private"],"rating_direction": ["passenger_to_driver", "driver_to_passenger"],"refund_reason": ["passenger_cancellation", "driver_cancellation", "paid_after_hold_expired", "admin_decision", "duplicate_payment"],"refund_status": ["pending", "processed", "failed"],"review_status": ["pending", "approved", "rejected"],"seat_class": ["front", "middle", "third_row"],"seat_status": ["available", "held", "booked", "blocked"],"sms_purpose": ["sos_oncall", "sos_backup"],"sms_status": ["queued", "sending", "sent", "failed", "not_sent"],"sos_status": ["open", "acknowledged", "resolved"],"stop_kind": ["pickup", "drop"],"trip_status": ["draft", "scheduled", "booking_closed", "in_progress", "completed", "cancelled"],"user_role": ["passenger", "driver", "admin"],"vehicle_status": ["pending", "approved", "rejected", "suspended"]
           }
         }
 } as const

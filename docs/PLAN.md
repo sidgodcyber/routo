@@ -40,7 +40,7 @@ Each app is then mostly its own screens and navigation, wiring `ui` to `mobile`,
 
 ## Phases
 
-Phases 1 to 6 are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile; driver KYC, vehicles and trip creation in Routo Partner, with KYC review in the admin dashboard; search, the seat map and seat holds in Routo; payments with Razorpay (test mode), cancellations and refunds; the trip itself: passenger list, start with a selfie, live tracking with a family link, SOS, and ending a trip.
+Phases 1 to 7 are done: schema, RLS and seed; auth and roles on the backend; both app shells with sign-in and profile; driver KYC, vehicles and trip creation in Routo Partner, with KYC review in the admin dashboard; search, the seat map and seat holds in Routo; payments with Razorpay (test mode), cancellations and refunds; the trip itself: passenger list, start with a selfie, live tracking with a family link, SOS, and ending a trip; the admin dashboard: an overview, SOS text alerts to on-call staff, complaints, hubs and routes, bookings and trips to look up, refunds by hand or by decision, and the settings (D82 to D88). What has not yet been tried on a real phone or service is in [untested.md](untested.md).
 
 | Phase | Scope | Routo | Routo Partner | Admin |
 | --- | --- | --- | --- | --- |
@@ -51,8 +51,8 @@ Phases 1 to 6 are done: schema, RLS and seed; auth and roles on the backend; bot
 | **4** | **Search, seat map, seat holds.** Routo: search by from, to, day and passengers, with filters; the seat map with free, taken, women-only and driver seats; passenger names, then an 8-minute hold with a countdown; My Rides. Registration numbers hidden until payment (D63). The map moves to Phase 6 (D66). | ✓ | | |
 | **5** | **Payments, cancellations, refunds.** Routo: pay with Razorpay Checkout, see the car once paid, cancel with the refund shown first. Routo Partner: cancel a trip with a reason, refunding every passenger. Admin: refunds to send by hand and accounts holding seats without paying. Hold limits (D67, D75). | ✓ | ✓ (cancel a trip) | |
 | **6** | **Manifest, live tracking, SOS.** Routo: the car on a map, a family link, SOS with emergency numbers. Routo Partner (development build, D76): the passenger list and its PDF, start with a selfie, background location, end trip. Dashboard: SOS alerts; the public family page. Bookings close by themselves. | ✓ (tracking, SOS) | ✓ (manifest, start/end with selfie, background location) | ✓ (SOS) |
-| 7 | Admin dashboard, including SOS text alerts to on-call staff with a backup after 2 minutes (D81) | | | ✓ |
-| 8 | Payouts and polish, store listings for both apps | ✓ | ✓ (earnings) | ✓ |
+| **7** | **Admin dashboard.** An overview of what needs a person; SOS texts to on-call staff, with a backup after 2 minutes (D81, D82); complaints, including ones written down from a call; hubs, routes and stops; bookings and trips to look up; refunds sent by hand or decided by staff; every setting with its history. Routo Partner stops offering closed hubs. | | ✓ (closed hubs) | ✓ |
+| 8 | Payouts and polish, store listings for both apps; ratings both ways and the complaint screens in both apps (D84); refunds staff mark **Driver at fault**, taken from the driver's earnings with a reason shown in Earnings (D87) | ✓ | ✓ (earnings) | ✓ |
 
 Phase 2b is new. It is proposed as its own stop so the two shells, the shared UI and sign-in can be tested on a phone before Phase 3 adds features to Routo Partner.
 
@@ -60,5 +60,5 @@ Phase 2b is new. It is proposed as its own stop so the two shells, the shared UI
 
 - Two listings under one Play Console developer account, each with its own privacy policy and Data safety form.
 - Routo Partner needs Google Play's background location declaration, with a short video showing why tracking runs during a trip. Routo needs none.
-- Real SMS: the MSG91 Edge Function behind the Send SMS hook (D38).
+- Real SMS: MSG91 in the `send-sms` Edge Function, behind the Send SMS hook, for sign-in codes and SOS texts (D38, D82).
 - The final icons, and the package IDs once the client's domain is confirmed (permanent after the first upload).

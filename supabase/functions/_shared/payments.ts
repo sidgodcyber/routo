@@ -183,6 +183,25 @@ async function cancelTrip(deps: Deps, userId: string, body: Record<string, unkno
   return { bookingsCancelled: rows.length, refundsSent, refundsFailed };
 }
 
+/**
+ * A refund staff decide on, from the admin dashboard (D87): the database
+ * checks the caller is an admin and caps the amount at what is left to
+ * refund, then it goes to Razorpay like any other refund.
+ */
+async function staffRefund(deps: Deps, userId: string, body: Record<string, unknown>) {
+  const bookingId = String(body.bookingId ?? '');
+  if (!UUID.test(bookingId)) throw new Refusal('Choose a booking to refund.');
+  const amountPaise = Number(body.amountPaise);
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0) throw new Refusal('Give an amount above zero.');
+  const refundId = await call<string>(deps.db, 'refund_by_staff', {
+    p_booking_id: bookingId,
+    p_amount_paise: amountPaise,
+    p_note: String(body.note ?? ''),
+    p_user_id: userId,
+  });
+  return { refundId, refundStatus: await sendRefund(deps, refundId) };
+}
+
 export async function handlePayments(req: Request, deps: Deps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
   if (req.method !== 'POST') return reply(405, { error: 'Use POST.' });
@@ -206,6 +225,8 @@ export async function handlePayments(req: Request, deps: Deps): Promise<Response
         return reply(200, await cancelBooking(deps, userId, body));
       case 'cancel-trip':
         return reply(200, await cancelTrip(deps, userId, body));
+      case 'staff-refund':
+        return reply(200, await staffRefund(deps, userId, body));
       default:
         return reply(400, { error: 'The request was not understood.' });
     }

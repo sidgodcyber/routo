@@ -2,7 +2,10 @@ import { formatINR, formatIndianMobile } from '@routo/shared';
 import type { Metadata } from 'next';
 import { dateTime } from '../../../lib/format.ts';
 import { type RefundToCheck, type UnpaidHoldAccount, fetchRefundsNeedingAttention, fetchUnpaidHoldAccounts } from '../../../lib/payments-report.ts';
+import Link from 'next/link';
+import { ActionForm } from '../../../components/action-form.tsx';
 import { requireAdmin } from '../../../lib/session.ts';
+import { markRefundSentAction } from '../bookings/actions.ts';
 
 export const metadata: Metadata = { title: 'Payments' };
 
@@ -62,12 +65,24 @@ export default async function PaymentsPage() {
                   <td>
                     <div className="name">{r.passengerName ?? 'Name not given'}</div>
                     <div className="line2 num">
-                      {r.passengerPhone === null ? '—' : formatIndianMobile(r.passengerPhone)} · {r.bookingCode}
+                      {r.passengerPhone === null ? '—' : formatIndianMobile(r.passengerPhone)} ·{' '}
+                      <Link className="text-link mono" href={`/bookings?q=${r.bookingCode}`}>
+                        {r.bookingCode}
+                      </Link>
                     </div>
                   </td>
                   <td>
                     <div>{REASON[r.reason]}</div>
                     {r.note !== null && <div className="muted">{r.note}</div>}
+                    <details className="inline-details">
+                      <summary className="text-link">Record it as sent by hand</summary>
+                      <ActionForm action={markRefundSentAction} hidden={{ refundId: r.refundId }} submit="Record as sent">
+                        <label className="field">
+                          <span>Bank or UPI reference of the transfer</span>
+                          <input name="reference" className="input mono" required minLength={4} maxLength={80} autoComplete="off" />
+                        </label>
+                      </ActionForm>
+                    </details>
                   </td>
                   <td className="num">{formatINR(r.amountPaise)}</td>
                   <td className="mono hide-phone">{r.providerPaymentId ?? '—'}</td>

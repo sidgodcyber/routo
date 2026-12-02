@@ -1,0 +1,65 @@
+# Not yet tested for real
+
+Everything built but **not yet tried on a real phone, or against the real Razorpay API, or with a real SMS provider**. Automated tests cover the logic of each item (database, Edge Functions, end-to-end against the local stack); this list is what only a real device or a real service can confirm.
+
+Tick an item when it has been tried and works; if it fails, note the date and what happened under it, and leave it open. Add new items as each phase is built.
+
+Last updated 2 Dec 2026, after Phase 7.
+
+## Phases 3 and 4: fixes after the first phone test (1 Dec)
+
+These were fixed after you ran [phone-test-phases-3-4.md](phone-test-phases-3-4.md) and have not been tried on a phone since. KYC for +91 99999 00001 was reset so it can be done again from the start (Part A of that script).
+
+- [ ] KYC photos and PDFs upload whole from the phone (the 14-byte file bug), and the dashboard shows them.
+- [ ] **Your photo** opens the front camera only, with no gallery choice.
+- [ ] The driving licence number is required.
+- [ ] The police verification **Issued on** date is required, and a certificate older than 6 months is flagged on the review page.
+- [ ] Dashboard: a file that is not a real photo or PDF cannot be approved, and shows "Couldn't load this document" with a retry link (D70).
+- [ ] Dashboard: **Decided recently** follows the Drivers / Vehicles tab.
+- [ ] Routo: a driver searching sees their own trips labelled **Your trip**, with seats that cannot be chosen.
+
+## Phase 5: payments, cancellations, refunds
+
+Script: [phone-test-phases-5-6.md](phone-test-phases-5-6.md), parts P and C. Needs the Razorpay **test** keys in `supabase/functions/.env`.
+
+- [ ] Razorpay Checkout opens inside Routo and a test payment confirms the booking (P1 to P3).
+- [ ] A failed payment keeps the seats held (P2).
+- [ ] A payment made after the hold lapsed and the seats went to someone else is refunded in full, and the refund appears in Razorpay's test dashboard (P5).
+- [ ] The hold limits stop an account letting holds lapse again and again (P6), and it shows on the Payments page (P7).
+- [ ] Cancelling a booking shows the refund first, then refunds it through Razorpay (C1, C2).
+- [ ] A driver cancelling a trip refunds every passenger in full (C3, C4).
+- [ ] **Hosted project only:** Razorpay's webhook confirms a payment when the phone could not report it (D72). Cannot be tried locally: Razorpay cannot reach a laptop.
+
+## Phase 6: the trip itself
+
+Script: [phone-test-phases-5-6.md](phone-test-phases-5-6.md), part T. Needs Routo Partner's development build from EAS (README).
+
+- [ ] The development build installs and loads the app from the laptop.
+- [ ] The passenger list, marked "not final" before bookings close and "Final list" after (T3, T4).
+- [ ] The passenger list as a PDF, saved or shared (T5).
+- [ ] Start with a selfie from the front camera (T6).
+- [ ] Location "Allow all the time"; refusing it stops the trip starting, with the reason (T7).
+- [ ] Location keeps going with the phone locked or in another app, with Android's notification showing (T9).
+- [ ] The car moves on Routo's map and leaves a trail (T8, T9).
+- [ ] **No signal:** with airplane mode on for a minute during the walk, Routo Partner says how many positions are waiting, and the gap in the trail fills in once the signal returns (D79).
+- [ ] The family link opens on another device on the same Wi-Fi, without signing in, and follows the car (T10).
+- [ ] SOS from Routo with the phone's location, and the emergency numbers open the dialler (T11).
+- [ ] Ending the trip completes the booking and stops location (T13).
+- [ ] **Not built yet, by design:** face matching of the start selfie; every selfie stays "not compared" (D78).
+
+## Phase 7: the admin dashboard
+
+Checked in a desktop browser on the laptop, on the local stack, with every form used once (2 Dec). The SOS text was followed from the database through `pg_net` to the running `send-sms` function and back. Script for you: [dashboard-test-phase-7.md](dashboard-test-phase-7.md).
+
+- [ ] **A real SOS text.** No SMS provider is built (D82), so no text has ever been sent; each is recorded as "not sent". Needs MSG91 in `supabase/functions/_shared/sms.ts`, then a real SOS to a real on-call phone, and the backup texted after 2 minutes when nobody taps "I'm on it".
+- [ ] **Sign-in codes through `send-sms`.** The Send SMS hook's signature check is tested only with signatures the tests make themselves; it needs Supabase Auth's real hook on the hosted project, with MSG91.
+- [ ] **Hosted project:** the database reaching `send-sms` through `pg_net`, and the 15-second job (README, "SOS text alerts"). Locally both work.
+- [ ] **A staff refund through the real Razorpay test API.** The dashboard → payments function → database path works; locally there were no Razorpay keys, so it went to "Refunds to send by hand", as designed. With the test keys in place, give ₹1 back on a paid booking and check Razorpay's test dashboard.
+- [ ] The dashboard in a phone's browser. The layout was checked at phone width in a desktop browser only.
+- [ ] Routo Partner's trip form no longer offers a hub closed in the dashboard (Routes and hubs → Hubs → Change → **Close for new trips**), and offers it again once reopened.
+
+## Before launch (not testable until then)
+
+- [ ] Razorpay **live** keys: one real payment and one real refund, then the webhook on the hosted project.
+- [ ] MSG91 for sign-in codes on a number that is not a test number.
+- [ ] The tile provider chosen for maps (Ola Maps, Mappls or MapTiler), on Routo's map and the family page (D79).

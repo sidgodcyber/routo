@@ -27,6 +27,8 @@ export const DB_ENUMS = {
   payout_status: ['pending', 'paid', 'failed', 'cancelled'],
   face_match_status: ['not_checked', 'matched', 'mismatch'],
   sos_status: ['open', 'acknowledged', 'resolved'],
+  sms_purpose: ['sos_oncall', 'sos_backup'],
+  sms_status: ['queued', 'sending', 'sent', 'failed', 'not_sent'],
   rating_direction: ['passenger_to_driver', 'driver_to_passenger'],
   complaint_category: [
     'driver_behaviour',

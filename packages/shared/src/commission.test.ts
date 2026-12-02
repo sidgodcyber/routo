@@ -6,6 +6,7 @@ import {
   MAX_COMMISSION_BPS,
   platformSettingsFromRow,
   platformSettingsSchema,
+  platformSettingsToRow,
 } from './settings.ts';
 
 describe('commission', () => {
@@ -69,10 +70,21 @@ describe('platform settings', () => {
       refund_after_booking_close: false,
       complaint_response_hours: 48,
       police_verification_max_age_months: 6,
+      max_held_seats_per_account: 6,
+      unpaid_holds_per_trip_limit: 3,
+      unpaid_hold_block_hours: 6,
+      payment_window_minutes: 10,
+      trip_start_window_minutes: 30,
+      sos_backup_after_minutes: 2,
       updated_at: '2026-11-17T00:00:00Z',
       updated_by: null,
     };
     expect(platformSettingsFromRow(row)).toEqual(DEFAULT_PLATFORM_SETTINGS);
+  });
+
+  it('writes back the same columns it reads', () => {
+    const changed = { ...DEFAULT_PLATFORM_SETTINGS, commissionBps: 1500, sosBackupAfterMinutes: 3 };
+    expect(platformSettingsFromRow(platformSettingsToRow(changed))).toEqual(changed);
   });
 });
 

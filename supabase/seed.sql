@@ -79,3 +79,10 @@ on conflict (route_id, hub_id) do update
   set kind = excluded.kind,
       seq = excluded.seq,
       offset_minutes = excluded.offset_minutes;
+
+-- Where the database asks for SOS texts to be delivered (D82): the send-sms
+-- Edge Function, as the local stack's database container reaches it. A hosted
+-- project sets its own address (README, "SOS text alerts").
+insert into private.sms_dispatch (id, url)
+values (true, 'http://kong:8000/functions/v1/send-sms')
+on conflict (id) do update set url = excluded.url;

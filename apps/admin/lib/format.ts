@@ -26,3 +26,10 @@ export function validity(expiresOn: string | null, today: string = indiaToday())
   const left = months < 24 ? `${months} months left` : `${Math.floor(months / 12)} years left`;
   return { text: `Valid until ${date}, ${left}`, soon: false };
 }
+
+/** "150", "150.5", "₹1,200.00" as paise; null if it is not an amount of money. */
+export function parseRupees(text: string): number | null {
+  const clean = text.replace(/[₹,\s]/g, '');
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(clean)) return null;
+  return Math.round(Number(clean) * 100);
+}

@@ -1,16 +1,24 @@
 import type { ReactNode } from 'react';
-import { RouteMark } from '../../components/route-mark.tsx';
 import { NavLink } from '../../components/nav-link.tsx';
-import { fetchReviewQueue } from '../../lib/kyc-review.ts';
-import { countOpenSos } from '../../lib/sos.ts';
+import { RouteMark } from '../../components/route-mark.tsx';
+import { fetchOverview } from '../../lib/overview.ts';
 import { requireAdmin } from '../../lib/session.ts';
 import { signOut } from '../sign-in/actions.ts';
+import './ops.css';
 
-/** The tinted frame: Routo's mark and scope, the queue, and who is signed in. */
+function Count({ n, label, alert = false }: { n: number; label: string; alert?: boolean }) {
+  if (n === 0) return null;
+  return (
+    <span className={alert ? 'nav-count alert' : 'nav-count'} aria-label={`${n} ${label}`}>
+      {n}
+    </span>
+  );
+}
+
+/** The tinted frame: Routo's mark and scope, the work grouped by when it is done, and who is signed in. */
 export default async function OpsLayout({ children }: { children: ReactNode }) {
   const { client, email } = await requireAdmin();
-  const [queue, openSos] = await Promise.all([fetchReviewQueue(client), countOpenSos(client)]);
-  const waiting = queue.drivers.length + queue.vehicles.length;
+  const o = await fetchOverview(client);
 
   return (
     <div className="app">
@@ -22,25 +30,53 @@ export default async function OpsLayout({ children }: { children: ReactNode }) {
             <div className="brand-scope">Operations</div>
           </div>
         </div>
-        <NavLink href="/kyc" match="/kyc">
-          <span>KYC review</span>
-          {waiting > 0 && (
-            <span className="nav-count" aria-label={`${waiting} waiting`}>
-              {waiting}
-            </span>
-          )}
-        </NavLink>
-        <NavLink href="/sos" match="/sos">
-          <span>SOS</span>
-          {openSos > 0 && (
-            <span className="nav-count alert" aria-label={`${openSos} open`}>
-              {openSos}
-            </span>
-          )}
-        </NavLink>
-        <NavLink href="/payments" match="/payments">
-          <span>Payments</span>
-        </NavLink>
+        <div className="nav-list">
+          <NavLink href="/" match="/" exact>
+            <span>Overview</span>
+          </NavLink>
+          <NavLink href="/sos" match="/sos">
+            <span>SOS</span>
+            <Count n={o.sos_open} label="open" alert />
+          </NavLink>
+          <NavLink href="/complaints" match="/complaints">
+            <span>Complaints</span>
+            <Count n={o.complaints_open} label="open" alert={o.complaints_overdue > 0} />
+          </NavLink>
+          <NavLink href="/kyc" match="/kyc">
+            <span>KYC review</span>
+            <Count n={o.kyc_drivers + o.kyc_vehicles} label="waiting" />
+          </NavLink>
+
+          <div className="nav-group" aria-hidden="true">
+            Look up
+          </div>
+          <NavLink href="/bookings" match="/bookings">
+            <span>Bookings</span>
+          </NavLink>
+          <NavLink href="/trips" match="/trips">
+            <span>Trips</span>
+            <Count n={o.running_now} label="on the road" />
+          </NavLink>
+          <NavLink href="/payments" match="/payments">
+            <span>Payments</span>
+            <Count n={o.refunds_to_send} label="refunds to send" />
+          </NavLink>
+
+          <div className="nav-group" aria-hidden="true">
+            Set up
+          </div>
+          <NavLink href="/network" match="/network">
+            <span>Routes and hubs</span>
+          </NavLink>
+          <NavLink href="/settings" match="/settings">
+            <span>Settings</span>
+            {!o.oncall_set && (
+              <span className="nav-count alert" aria-label="no on-call number">
+                !
+              </span>
+            )}
+          </NavLink>
+        </div>
         <div className="sidebar-foot">
           <span className="who" title={email}>
             {email}

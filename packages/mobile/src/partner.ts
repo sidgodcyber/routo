@@ -232,7 +232,7 @@ interface RouteRow {
   reference_seat_fare_paise: number | null;
   origin: { name: string };
   dest: { name: string };
-  route_hubs: { kind: 'pickup' | 'drop'; seq: number; offset_minutes: number; hubs: { id: string; name: string } }[];
+  route_hubs: { kind: 'pickup' | 'drop'; seq: number; offset_minutes: number; hubs: { id: string; name: string; is_active: boolean } }[];
 }
 
 /** The open routes with their hubs, and the settings the form needs (cutoff, GST, commission). */
@@ -243,7 +243,7 @@ export async function fetchTripFormData(client: RoutoClient): Promise<TripFormDa
       .select(
         'id, distance_km, typical_duration_min, reference_seat_fare_paise, ' +
           'origin:cities!routes_origin_city_id_fkey(name), dest:cities!routes_dest_city_id_fkey(name), ' +
-          'route_hubs(kind, seq, offset_minutes, hubs(id, name))',
+          'route_hubs(kind, seq, offset_minutes, hubs(id, name, is_active))',
       )
       .eq('is_active', true),
     client.from('platform_settings').select('*').single(),
@@ -259,6 +259,8 @@ export async function fetchTripFormData(client: RoutoClient): Promise<TripFormDa
     typicalMinutes: r.typical_duration_min,
     referenceFarePaise: r.reference_seat_fare_paise,
     hubs: r.route_hubs
+      // A hub staff closed takes no new trips (D85), so it is not offered.
+      .filter((h) => h.hubs.is_active)
       .map((h) => ({ hubId: h.hubs.id, name: h.hubs.name, kind: h.kind, seq: h.seq, offsetMinutes: h.offset_minutes }))
       .sort((a, b) => (a.kind === b.kind ? a.seq - b.seq : a.kind === 'pickup' ? -1 : 1)),
   }));

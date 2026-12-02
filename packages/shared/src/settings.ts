@@ -23,6 +23,16 @@ export const platformSettingsSchema = z.object({
   complaintResponseHours: z.int().min(1).max(720),
   /** Police certificates older than this are flagged on the review page (D68). */
   policeVerificationMaxAgeMonths: z.int().min(1).max(36),
+  /** D67, D75: limits on holding seats without paying. */
+  maxHeldSeatsPerAccount: z.int().min(1).max(30),
+  unpaidHoldsPerTripLimit: z.int().min(1).max(20),
+  unpaidHoldBlockHours: z.int().min(1).max(72),
+  /** Starting to pay extends a hold once, to this (D71). */
+  paymentWindowMinutes: z.int().min(1).max(30),
+  /** How early before departure a driver may start the trip (D78). */
+  tripStartWindowMinutes: z.int().min(0).max(180),
+  /** An SOS still open after this texts the backup number (D81, D82). */
+  sosBackupAfterMinutes: z.int().min(1).max(30),
 });
 
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
@@ -38,6 +48,12 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   refundAfterBookingClose: false,
   complaintResponseHours: 48,
   policeVerificationMaxAgeMonths: 6,
+  maxHeldSeatsPerAccount: 6,
+  unpaidHoldsPerTripLimit: 3,
+  unpaidHoldBlockHours: 6,
+  paymentWindowMinutes: 10,
+  tripStartWindowMinutes: 30,
+  sosBackupAfterMinutes: 2,
 };
 
 /** The `platform_settings` row as the database returns it. */
@@ -52,22 +68,43 @@ export const platformSettingsRowSchema = z.object({
   refund_after_booking_close: z.boolean(),
   complaint_response_hours: z.number(),
   police_verification_max_age_months: z.number(),
+  max_held_seats_per_account: z.number(),
+  unpaid_holds_per_trip_limit: z.number(),
+  unpaid_hold_block_hours: z.number(),
+  payment_window_minutes: z.number(),
+  trip_start_window_minutes: z.number(),
+  sos_backup_after_minutes: z.number(),
 });
 
 export type PlatformSettingsRow = z.infer<typeof platformSettingsRowSchema>;
 
+/** Each setting's column in `platform_settings`. */
+export const SETTINGS_COLUMNS = {
+  commissionBps: 'commission_bps',
+  gstRateBps: 'gst_rate_bps',
+  seatHoldMinutes: 'seat_hold_minutes',
+  bookingCutoffMinutes: 'booking_cutoff_minutes',
+  cancellationWindowHours: 'cancellation_window_hours',
+  cancellationFeeBps: 'cancellation_fee_bps',
+  cancellationFeeCapPaise: 'cancellation_fee_cap_paise',
+  refundAfterBookingClose: 'refund_after_booking_close',
+  complaintResponseHours: 'complaint_response_hours',
+  policeVerificationMaxAgeMonths: 'police_verification_max_age_months',
+  maxHeldSeatsPerAccount: 'max_held_seats_per_account',
+  unpaidHoldsPerTripLimit: 'unpaid_holds_per_trip_limit',
+  unpaidHoldBlockHours: 'unpaid_hold_block_hours',
+  paymentWindowMinutes: 'payment_window_minutes',
+  tripStartWindowMinutes: 'trip_start_window_minutes',
+  sosBackupAfterMinutes: 'sos_backup_after_minutes',
+} as const satisfies Record<keyof PlatformSettings, keyof PlatformSettingsRow>;
+
 export function platformSettingsFromRow(row: unknown): PlatformSettings {
   const r = platformSettingsRowSchema.parse(row);
-  return platformSettingsSchema.parse({
-    commissionBps: r.commission_bps,
-    gstRateBps: r.gst_rate_bps,
-    seatHoldMinutes: r.seat_hold_minutes,
-    bookingCutoffMinutes: r.booking_cutoff_minutes,
-    cancellationWindowHours: r.cancellation_window_hours,
-    cancellationFeeBps: r.cancellation_fee_bps,
-    cancellationFeeCapPaise: r.cancellation_fee_cap_paise,
-    refundAfterBookingClose: r.refund_after_booking_close,
-    complaintResponseHours: r.complaint_response_hours,
-    policeVerificationMaxAgeMonths: r.police_verification_max_age_months,
-  });
+  const settings = Object.fromEntries(Object.entries(SETTINGS_COLUMNS).map(([key, column]) => [key, r[column]]));
+  return platformSettingsSchema.parse(settings);
+}
+
+/** The columns to write for a set of settings. */
+export function platformSettingsToRow(settings: PlatformSettings): PlatformSettingsRow {
+  return Object.fromEntries(Object.entries(SETTINGS_COLUMNS).map(([key, column]) => [column, settings[key as keyof PlatformSettings]])) as PlatformSettingsRow;
 }

@@ -414,7 +414,8 @@ describe('what staff see (D67, D73)', () => {
       const holders = (await c.query('select passenger_id, unpaid_holds, trips from public.unpaid_hold_accounts(7)')).rows;
       expect(holders).toContainEqual({ passenger_id: squatter, unpaid_holds: 3, trips: 1 });
       const refunds = (await c.query('select refund_id, status, note from public.refunds_needing_attention()')).rows;
-      expect(refunds).toContainEqual({ refund_id: cancel!.refund_id, status: 'failed', note: 'Could not be sent automatically: test' });
+      // Razorpay's answer is added to the refund's own note, which is kept (D87).
+      expect(refunds).toContainEqual({ refund_id: cancel!.refund_id, status: 'failed', note: 'Cancelled by the passenger · Could not be sent automatically: test' });
     });
     await as(user(squatter), async (c) => {
       expect((await c.query('select * from public.unpaid_hold_accounts(7)')).rowCount).toBe(0);

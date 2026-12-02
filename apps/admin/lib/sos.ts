@@ -78,6 +78,50 @@ export async function resolveSos(client: AdminClient, id: string, adminId: strin
   if (error) throw error;
 }
 
+/** One SOS text to staff (D82): to whom, and whether it went. */
+export interface SosText {
+  purpose: 'sos_oncall' | 'sos_backup';
+  status: 'queued' | 'sending' | 'sent' | 'failed' | 'not_sent';
+  toName: string | null;
+  error: string | null;
+  createdAt: string;
+  sentAt: string | null;
+}
+
+/** The texts sent about each alert, oldest first. */
+export async function fetchSosTexts(client: AdminClient, alertIds: string[]): Promise<Map<string, SosText[]>> {
+  const byAlert = new Map<string, SosText[]>();
+  if (alertIds.length === 0) return byAlert;
+  const { data, error } = await client
+    .from('sms_messages')
+    .select('sos_alert_id, purpose, status, to_name, error, created_at, sent_at')
+    .in('sos_alert_id', alertIds)
+    .order('created_at');
+  if (error) throw error;
+  for (const t of data) {
+    const text: SosText = { purpose: t.purpose, status: t.status, toName: t.to_name, error: t.error, createdAt: t.created_at, sentAt: t.sent_at };
+    byAlert.set(t.sos_alert_id, [...(byAlert.get(t.sos_alert_id) ?? []), text]);
+  }
+  return byAlert;
+}
+
+/** "Texted Neha (on call) at 14:05", "Backup not texted: No backup number is set." */
+export function describeText(t: SosText, time: (iso: string) => string): { text: string; ok: boolean } {
+  const who = t.purpose === 'sos_oncall' ? 'On-call' : 'Backup';
+  const name = t.toName === null ? '' : ` ${t.toName}`;
+  switch (t.status) {
+    case 'sent':
+      return { text: `${who}${name} texted ${time(t.sentAt ?? t.createdAt)}`, ok: true };
+    case 'queued':
+    case 'sending':
+      return { text: `${who}${name}: text on its way`, ok: true };
+    case 'failed':
+      return { text: `${who}${name} not texted: ${t.error ?? 'the text failed.'}`, ok: false };
+    case 'not_sent':
+      return { text: `${who} not texted: ${t.error ?? 'no reason recorded.'}`, ok: false };
+  }
+}
+
 /** A link that opens the position in any maps app or browser. */
 export function mapLink(lat: number, lng: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;

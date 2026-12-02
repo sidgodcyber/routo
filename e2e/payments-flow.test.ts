@@ -242,7 +242,7 @@ describe('cancelling', () => {
       expect(result.body).toEqual({ refundPaise: 65_000, refundStatus: 'failed' });
       const [refund] = await must(service.from('refunds').select('status, note').eq('booking_id', id));
       expect(refund!.status).toBe('failed');
-      expect(refund!.note).toMatch(/^Could not be sent automatically: Razorpay is not answering$/);
+      expect(refund!.note).toMatch(/(^| · )Could not be sent automatically: Razorpay is not answering$/);
     } finally {
       razorpay.failRefunds = false;
     }
