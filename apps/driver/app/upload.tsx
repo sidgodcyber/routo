@@ -1,15 +1,22 @@
 import { uploadKycDocument, useAction, useSession } from '@routo/mobile';
-import { BRAND, type DocumentFormErrors,
+import {
+  BRAND,
+  type DocumentFormErrors,
   KYC_DOCS,
   type KycDocType,
+  indiaToday,
   kycDocTypeSchema,
   newKycFileId,
-  parseDocumentForm, } from '@routo/shared';
-import { AppText, Button, Card, ErrorBanner, MessageScreen, Screen, Stack, TextField, colors, radius } from '@routo/ui';
+  parseDocumentForm,
+} from '@routo/shared';
+import { AppText, Button, Card, DateField, ErrorBanner, MessageScreen, Screen, Stack, TextField, colors, radius } from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, StyleSheet } from 'react-native';
 import { type PickResult, type PickedPhoto, choosePhoto, takePhoto } from '../lib/pick-photo.ts';
+
+/** The calendar's year lists: a police certificate is recent, an expiry is ahead (a licence can run 20+ years). */
+const THIS_YEAR = Number(indiaToday().slice(0, 4));
 
 /** Uploads one document: `?docType=driving_licence`, plus `&vehicleId=…` for a vehicle's papers. */
 export default function Upload() {
@@ -106,27 +113,23 @@ function UploadForm({ docType, vehicleId }: { docType: KycDocType; vehicleId: st
             />
           )}
           {info.needsIssueDate && (
-            <TextField
+            <DateField
               label="Issued on"
               value={issuedOn}
               onChangeText={setIssuedOn}
-              placeholder="DD/MM/YYYY"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
               error={errors.issuedOn}
               hint="The date printed on the certificate."
+              years={{ from: THIS_YEAR - 5, to: THIS_YEAR }}
             />
           )}
           {info.needsExpiry && (
-            <TextField
+            <DateField
               label="Valid until"
               value={expiresOn}
               onChangeText={setExpiresOn}
-              placeholder="DD/MM/YYYY"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
               error={errors.expiresOn}
               hint="The expiry date printed on it."
+              years={{ from: THIS_YEAR - 1, to: THIS_YEAR + 30 }}
             />
           )}
         </Card>

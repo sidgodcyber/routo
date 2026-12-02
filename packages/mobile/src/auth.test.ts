@@ -90,10 +90,10 @@ describe('friendlyError for KYC and trips', () => {
     expect(friendlyError({ message: 'mime type image/gif is not supported' })).toBe('Upload a photo (JPEG or PNG) or a PDF.');
   });
 
-  it('explains a registration number that is already on Routo', () => {
+  it('explains a registration number that is already on another account', () => {
     const error = { code: '23505', message: 'duplicate key value violates unique constraint "vehicles_registration_number_key"' };
     expect(friendlyError(error)).toBe(
-      `A vehicle with this registration number is already on ${BRAND.name}. Contact ${BRAND.name} if it is yours.`,
+      `This vehicle is already registered on ${BRAND.name}. Contact support if it's yours.`,
     );
   });
 });

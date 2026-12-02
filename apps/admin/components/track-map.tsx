@@ -1,5 +1,6 @@
 'use client';
 
+import { JOURNEY_STEPS, type JourneyTripStatus, journeyStep } from '@routo/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { SharedTrip } from '../lib/track.ts';
 
@@ -112,6 +113,40 @@ export function TrackMap({ token, initial }: { token: string; initial: SharedTri
       <p className="track-status" aria-live="polite">
         {status}
       </p>
+      <JourneyProgress status={trip.live.status} />
     </>
+  );
+}
+
+/**
+ * The same Pickup / On the road / Arrived bar as the passenger app's Live
+ * journey screen: one continuous track from the first dot to the last, filled
+ * up to the current step, equal dots on its centre line, and labels of one
+ * size centred under them (only the current one is set heavier).
+ */
+function JourneyProgress({ status }: { status: JourneyTripStatus }) {
+  const current = journeyStep(status);
+  if (current < 0) return null;
+  const n = JOURNEY_STEPS.length;
+  const edge = `${50 / n}%`;
+  return (
+    <div className="journey" role="progressbar" aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={current} aria-valuetext={JOURNEY_STEPS[current]}>
+      <div className="journey-bar" aria-hidden="true">
+        <span className="journey-track" style={{ left: edge, right: edge }} />
+        {current > 0 && <span className="journey-track journey-fill" style={{ left: edge, width: `${(current * 100) / n}%` }} />}
+        {JOURNEY_STEPS.map((step, i) => (
+          <span key={step} className="journey-cell">
+            <span className={`journey-dot${i < current ? ' is-done' : ''}${i === current ? ' is-now' : ''}`} />
+          </span>
+        ))}
+      </div>
+      <ol className="journey-labels">
+        {JOURNEY_STEPS.map((step, i) => (
+          <li key={step} className={i === current ? 'is-now' : i < current ? 'is-done' : undefined} aria-current={i === current ? 'step' : undefined}>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

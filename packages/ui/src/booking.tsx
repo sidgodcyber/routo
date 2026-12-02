@@ -208,16 +208,7 @@ export interface PlaceChoice {
   detail: string;
 }
 
-/** A field that opens a full-screen list of places. */
-export function PlacePicker({
-  label,
-  placeholder,
-  options,
-  selected,
-  onSelect,
-  error,
-  icon = 'location-outline',
-}: {
+interface ListPickerProps {
   label: string;
   placeholder: string;
   options: readonly PlaceChoice[];
@@ -225,7 +216,28 @@ export function PlacePicker({
   onSelect: (key: string) => void;
   error?: string | undefined;
   icon?: IconName;
-}) {
+}
+
+/** A field that opens a full-screen list of places. */
+export function PlacePicker(props: ListPickerProps) {
+  return <ListPicker icon="location-outline" listHint="Opens the list of places" {...props} />;
+}
+
+/**
+ * A field that opens a full-screen list to choose one item from, such as a
+ * place or a vehicle model. `boxed` draws it like a TextField, for forms.
+ */
+export function ListPicker({
+  label,
+  placeholder,
+  options,
+  selected,
+  onSelect,
+  error,
+  icon = 'list-outline',
+  listHint = 'Opens the list',
+  boxed = false,
+}: ListPickerProps & { listHint?: string; boxed?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.field}>
@@ -233,8 +245,13 @@ export function PlacePicker({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
-        accessibilityHint="Opens the list of places"
-        style={({ pressed }) => [styles.pickerField, pressed && styles.pressed]}
+        accessibilityHint={listHint}
+        style={({ pressed }) => [
+          styles.pickerField,
+          boxed && styles.pickerBoxed,
+          boxed && error !== undefined && styles.pickerBoxedError,
+          pressed && styles.pressed,
+        ]}
       >
         <Icon name={icon} color={error !== undefined ? colors.danger : colors.accentInk} />
         <View style={styles.fill}>
@@ -280,7 +297,7 @@ export function PlacePicker({
                   accessibilityLabel={`${item.label}, ${item.detail}`}
                   style={({ pressed }) => [styles.placeRow, isSelected && styles.placeRowSelected, pressed && styles.pressed]}
                 >
-                  <Icon name="location-outline" color={isSelected ? colors.accentInk : colors.textMuted} />
+                  <Icon name={icon} color={isSelected ? colors.accentInk : colors.textMuted} />
                   <View style={styles.fill}>
                     <AppText variant="label">{item.label}</AppText>
                     <AppText variant="small" tone="muted">
@@ -343,7 +360,8 @@ const styles = StyleSheet.create({
   seatFree: { backgroundColor: colors.card, borderColor: colors.accent },
   // Mint with a Teal edge and Navy text: legible (7.7:1), where white on Teal is not.
   seatChosen: { backgroundColor: colors.mint, borderColor: colors.accent, borderWidth: 2 },
-  seatTaken: { backgroundColor: colors.card, borderColor: colors.border, borderStyle: 'dashed' },
+  // A dashed slate outline: plainly not a free seat, and visible on both the white legend and the Mist car body.
+  seatTaken: { backgroundColor: 'transparent', borderColor: colors.textMuted, borderStyle: 'dashed' },
   seatWomen: { backgroundColor: colors.card, borderColor: colors.women, borderStyle: 'dashed' },
   seatDriver: { backgroundColor: colors.primary, borderColor: colors.primary },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
@@ -362,6 +380,8 @@ const styles = StyleSheet.create({
   },
   stepButtonDisabled: { opacity: 0.5 },
   pickerField: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  pickerBoxed: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.card },
+  pickerBoxedError: { borderColor: colors.danger },
   modal: { flex: 1, backgroundColor: colors.card },
   modalHeader: {
     flexDirection: 'row',

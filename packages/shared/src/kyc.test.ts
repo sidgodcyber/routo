@@ -15,6 +15,7 @@ import {
   partnerStage,
   readyToSubmit,
   addMonths,
+  expiringSoon,
   policeCertificateAge,
   sniffKycFileType,
 } from './kyc.ts';
@@ -95,6 +96,30 @@ describe('the KYC checklist', () => {
     expect(allApproved(kycChecklist(docs, { vehicleId: VEHICLE, today: TODAY }))).toBe(true);
     expect(kycChecklist(docs, { today: TODAY }).every((i) => i.state === 'missing')).toBe(true);
     expect(kycChecklist(docs, { vehicleId: 'another', today: TODAY }).every((i) => i.state === 'missing')).toBe(true);
+  });
+});
+
+describe('documents that expire soon', () => {
+  it('flags a document lapsing within 30 days, but not one already lapsed or far off', () => {
+    const docs = [
+      doc({ doc_type: 'driving_licence', status: 'approved', expires_on: '2026-12-31' }),
+      doc({ doc_type: 'police_verification', status: 'approved' }),
+      doc({ doc_type: 'photo', status: 'approved' }),
+    ];
+    const soon = expiringSoon(kycChecklist(docs, { today: TODAY }), { today: TODAY });
+    expect(soon.map((i) => i.docType)).toEqual(['driving_licence']);
+
+    const later = [doc({ doc_type: 'driving_licence', status: 'approved', expires_on: '2027-01-01' })];
+    expect(expiringSoon(kycChecklist(later, { today: TODAY }), { today: TODAY })).toEqual([]);
+
+    const lapsed = [doc({ doc_type: 'driving_licence', status: 'approved', expires_on: '2026-11-30' })];
+    expect(expiringSoon(kycChecklist(lapsed, { today: TODAY }), { today: TODAY })).toEqual([]);
+  });
+
+  it('counts the last day itself as soon', () => {
+    const edge = [doc({ doc_type: 'insurance', vehicle_id: VEHICLE, expires_on: '2026-12-31' })];
+    const list = kycChecklist(edge, { vehicleId: VEHICLE, today: TODAY });
+    expect(expiringSoon(list, { today: TODAY }).map((i) => i.docType)).toEqual(['insurance']);
   });
 });
 

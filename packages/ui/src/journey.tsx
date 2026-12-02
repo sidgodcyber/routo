@@ -10,7 +10,7 @@ import heroPlaceholder from '../assets/placeholder-hero.jpg';
 import carPlaceholder from '../assets/placeholder-car.jpg';
 import vanPlaceholder from '../assets/placeholder-van.jpg';
 import { AppText, Icon, type IconName } from './components.tsx';
-import { colors, radius, size, spacing, type } from './theme.ts';
+import { colors, fontFamily, radius, size, spacing, type } from './theme.ts';
 
 export interface JourneyStop {
   /** "05:20", or "" when the time is not known. */
@@ -123,24 +123,45 @@ export function JourneyStrip({ from, to, duration }: { from: JourneyStop; to: Jo
   );
 }
 
-/** Where a trip is: three steps, filled up to the current one. */
+/**
+ * Where a trip is: steps along one continuous track, filled up to the
+ * current one. Every dot is the same size on the track's centre line, and
+ * every label has the same size and baseline, centred under its dot; the
+ * current step's label is only set in the semibold face.
+ */
 export function StepProgress({ steps, current }: { steps: readonly string[]; current: number }) {
+  const n = steps.length;
+  const edge = `${50 / n}%` as const; // from the bar's edge to the first and last dot centres
+  const filled = Math.min(Math.max(current, 0), n - 1);
   return (
     <View
       style={styles.progress}
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: steps.length - 1, now: Math.max(0, current), text: current < 0 ? 'Not started' : steps[current] }}
+      accessibilityValue={{ min: 0, max: n - 1, now: Math.max(0, current), text: current < 0 ? 'Not started' : steps[current] }}
     >
-      <View style={styles.progressTrack}>
+      <View style={styles.progressBar}>
+        <View style={[styles.progressTrack, { left: edge, right: edge }]} />
+        {current > 0 && <View style={[styles.progressTrack, styles.progressFill, { left: edge, width: `${(filled * 100) / n}%` }]} />}
         {steps.map((label, i) => (
-          <View key={label} style={styles.progressStep}>
-            <View style={styles.progressLineRow}>
-              <View style={[styles.progressLine, i === 0 && styles.railHidden, i <= current && styles.progressLineDone]} />
-              <View style={[styles.progressDot, i <= current && styles.progressDotDone, i === current && styles.progressDotNow]} />
-              <View style={[styles.progressLine, i === steps.length - 1 && styles.railHidden, i < current && styles.progressLineDone]} />
-            </View>
-            <Text style={[i === current ? type.label : type.caption, styles.center, { color: i <= current ? colors.text : colors.textMuted }]}>{label}</Text>
+          <View key={label} style={styles.progressCell}>
+            <View style={[styles.progressDot, i < current && styles.progressDotDone, i === current && styles.progressDotNow]} />
           </View>
+        ))}
+      </View>
+      <View style={styles.progressLabels}>
+        {steps.map((label, i) => (
+          <Text
+            key={label}
+            numberOfLines={1}
+            style={[
+              type.caption,
+              styles.progressLabel,
+              i === current && styles.progressLabelNow,
+              { color: i <= current ? colors.text : colors.textMuted },
+            ]}
+          >
+            {label}
+          </Text>
         ))}
       </View>
     </View>
@@ -171,6 +192,8 @@ export function HeroImage({ height }: { height: number }) {
 }
 
 const DOT = 12;
+const PROGRESS_DOT = 16;
+const PROGRESS_TRACK = 4;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -211,15 +234,30 @@ const styles = StyleSheet.create({
   stripRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   stripRail: { flex: 1, height: 2, backgroundColor: colors.accent },
   stripPlaces: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.xs },
-  progress: { paddingVertical: spacing.xs },
-  progressTrack: { flexDirection: 'row' },
-  progressStep: { flex: 1, gap: spacing.xs },
-  progressLineRow: { flexDirection: 'row', alignItems: 'center' },
-  progressLine: { flex: 1, height: 3, backgroundColor: colors.border },
-  progressLineDone: { backgroundColor: colors.accent },
-  progressDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.border },
-  progressDotDone: { backgroundColor: colors.accent },
-  progressDotNow: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: colors.soft },
+  progress: { paddingVertical: spacing.xs, gap: spacing.sm },
+  progressBar: { flexDirection: 'row', height: PROGRESS_DOT },
+  progressTrack: {
+    position: 'absolute',
+    top: (PROGRESS_DOT - PROGRESS_TRACK) / 2,
+    height: PROGRESS_TRACK,
+    borderRadius: PROGRESS_TRACK / 2,
+    backgroundColor: colors.border,
+  },
+  progressFill: { backgroundColor: colors.accent },
+  progressCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  progressDot: {
+    width: PROGRESS_DOT,
+    height: PROGRESS_DOT,
+    borderRadius: PROGRESS_DOT / 2,
+    backgroundColor: colors.card,
+    borderWidth: 2,
+    borderColor: colors.border,
+  },
+  progressDotDone: { backgroundColor: colors.accent, borderColor: colors.accent },
+  progressDotNow: { backgroundColor: colors.card, borderColor: colors.accent, borderWidth: 5 },
+  progressLabels: { flexDirection: 'row' },
+  progressLabel: { flex: 1, textAlign: 'center' },
+  progressLabelNow: { fontFamily: fontFamily.bodySemi },
   // The placeholder photos' own light grey, so the picture sits flush in its tile.
   thumb: { borderRadius: radius.md, backgroundColor: '#F9F9F9', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
 });

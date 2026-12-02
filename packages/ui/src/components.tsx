@@ -1,6 +1,6 @@
 /// <reference path="./assets.d.ts" />
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useRef } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -17,6 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MARK from '../assets/mark.png';
 import WORDMARK from '../assets/wordmark.png';
+import { KeyboardAwareScroll, type ViewHandle, useKeyboardOverlap, useRevealOnFocus } from './keyboard.tsx';
 import { MIN_TOUCH, type TypeVariant, colors, radius, size, spacing, type } from './theme.ts';
 
 // ---------------------------------------------------------------------------
@@ -82,8 +83,10 @@ export function Icon({ name, size: s = 'md', color = colors.textMuted }: { name:
 // ---------------------------------------------------------------------------
 
 /**
- * A whole screen: safe areas, the white ground, and scrolling when the
- * keyboard is up. `footer` sits under the scroll, for a screen's one action.
+ * A whole screen: safe areas, the white ground, and scrolling. When the
+ * keyboard is up the screen gives back the room it covers, so the `footer`
+ * (a BottomBar with the screen's one action) rides above the keyboard, and a
+ * focused TextField scrolls into view (keyboard.tsx).
  */
 export function Screen({
   children,
@@ -98,16 +101,18 @@ export function Screen({
   padded?: boolean;
 }) {
   const content = padded ? styles.screenContent : styles.screenFlush;
+  const body = useRef<ViewHandle>(null);
+  const overlap = useKeyboardOverlap(body);
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      {scroll ? (
-        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[content, styles.fill]}>{children}</View>
-      )}
-      {footer}
+      <View ref={body} collapsable={false} style={[styles.fill, { paddingBottom: overlap }]}>
+        {scroll ? (
+          <KeyboardAwareScroll contentStyle={content}>{children}</KeyboardAwareScroll>
+        ) : (
+          <View style={[content, styles.fill]}>{children}</View>
+        )}
+        {footer}
+      </View>
     </SafeAreaView>
   );
 }
@@ -234,6 +239,7 @@ export function TextField({
   autoCapitalize,
   large = false,
   multiline = false,
+  trailing,
 }: {
   label: string;
   value: string;
@@ -251,9 +257,13 @@ export function TextField({
   /** Larger, spaced digits, for one-time codes. */
   large?: boolean;
   multiline?: boolean;
+  /** Something at the end of the box, such as DateField's calendar button. */
+  trailing?: ReactNode;
 }) {
+  const wrapper = useRef<ViewHandle>(null);
+  const reveal = useRevealOnFocus();
   return (
-    <View style={styles.field}>
+    <View ref={wrapper} collapsable={false} style={styles.field}>
       <AppText variant="label">{label}</AppText>
       <View style={[styles.inputRow, error !== undefined && styles.inputRowError, multiline && styles.inputRowMulti]}>
         {prefix !== undefined && (
@@ -274,9 +284,11 @@ export function TextField({
           {...(autoCapitalize !== undefined && { autoCapitalize })}
           multiline={multiline}
           autoFocus={autoFocus}
+          onFocus={() => reveal(wrapper.current)}
           placeholderTextColor={colors.textMuted}
           style={[styles.input, large && styles.inputLarge, multiline && styles.inputMulti]}
         />
+        {trailing}
       </View>
       {error !== undefined ? (
         <AppText variant="small" tone="danger">

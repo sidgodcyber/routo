@@ -1,5 +1,5 @@
 import { createShareLink, fetchBooking, fetchTripLive, trackingUrl, useAction, useSession } from '@routo/mobile';
-import { BRAND, formatRegistration, indiaTime } from '@routo/shared';
+import { BRAND, JOURNEY_STEPS, formatRegistration, indiaTime, journeyStep } from '@routo/shared';
 import {
   AppText,
   Avatar,
@@ -23,8 +23,6 @@ import { useLoad } from '../../lib/use-load.ts';
 
 /** How often the car's position is read again. */
 const LIVE_REFRESH_MS = 10_000;
-
-const STEPS = ['Pickup', 'On the road', 'Arrived'] as const;
 
 interface Vehicle {
   vehicle_make: string;
@@ -73,7 +71,7 @@ export default function Track() {
     await Share.share({ message: `Follow my ${BRAND.name} ride from ${b.pickup.hubName} to ${b.drop.hubName}: ${url}` });
   }
 
-  const step = l === null ? 0 : l.status === 'in_progress' ? 1 : l.status === 'completed' ? 2 : l.status === 'cancelled' ? -1 : 0;
+  const step = l === null ? 0 : journeyStep(l.status);
   const headline =
     l === null
       ? 'Loading…'
@@ -113,7 +111,7 @@ export default function Track() {
             {statusLine}
           </AppText>
         )}
-        {step >= 0 && <StepProgress steps={STEPS} current={step} />}
+        {step >= 0 && <StepProgress steps={JOURNEY_STEPS} current={step} />}
       </Card>
       <ErrorBanner message={live.error} />
 

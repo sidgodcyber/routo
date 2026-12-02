@@ -310,7 +310,7 @@ describe('the driver adds a vehicle and lists trips', () => {
       layout_code: 'suv_6_bench',
       has_ac: true,
     }).catch((e: unknown) => e);
-    expect(friendlyError(error)).toBe(`A vehicle with this registration number is already on ${BRAND.name}. Contact ${BRAND.name} if it is yours.`);
+    expect(friendlyError(error)).toBe(`This vehicle is already registered on ${BRAND.name}. Contact support if it's yours.`);
   });
 
   it('is approved by the admin after its documents', async () => {

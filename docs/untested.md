@@ -4,7 +4,7 @@ Everything built but **not yet tried on a real phone, or against the real Razorp
 
 Tick an item when it has been tried and works; if it fails, note the date and what happened under it, and leave it open. Add new items as each phase is built.
 
-Last updated 2 Dec 2026, after the Doorway design pass.
+Last updated 2 Dec 2026, after the fixes from the design-pass phone test.
 
 ## Phases 3 and 4: fixes after the first phone test (1 Dec)
 
@@ -63,11 +63,24 @@ Checked in a desktop browser on the laptop, on the local stack, with every form 
 Both apps were restyled with no change to what they do. Nothing of it has been seen on a phone yet; it was checked only by typechecking and building the Android bundles. Script: [phone-check-design.md](phone-check-design.md).
 
 - [ ] Manrope (headings) and Inter (text) load on Android in Expo Go and in Doorway Partner's development build, with no flash of the system font.
+  - 2 Dec, from your screenshots: both fonts show in **Doorway** in Expo Go (Home, Select seats, Bookings, Live journey, Profile). Doorway Partner's build not yet seen.
 - [ ] The new icons and splash screens. Expo Go shows its own icon, so the app icon is seen only once the apps are built.
 - [ ] Every screen fits a small phone (about 360 points wide): the home search card, the ride cards, the seat map, and the bars at the foot of the screen above the keyboard.
 - [ ] The seat map's states are told apart at a glance in daylight: available, selected, taken, women only, driver.
+  - 2 Dec: the **Taken** swatch in the legend was almost invisible (a pale dashed edge on white). Now a dashed slate edge; check again.
 - [ ] The placeholder pictures (home road, vehicles) look acceptable until they are replaced.
 - [ ] Doorway Partner keeps working as before (sign-in, KYC, trips, start, manifest) in its new look.
+
+## Fixes after the design-pass phone test (2 Dec)
+
+None of these has been on a phone yet. All of them are JavaScript only, so Expo Go picks them up for Doorway, and Doorway Partner's existing development build picks them up from the laptop: **no new build is needed**.
+
+- [ ] **Keyboard (both apps):** on every screen with typing (sign-in, profile, passenger names, documents upload, add a vehicle, new trip, trip detail), the field being typed in scrolls up above the keyboard, and the screen's main button can still be reached: a bar at the foot of the screen rides on top of the keyboard, and a button at the end of a form can be scrolled to.
+- [ ] **Live journey bar (Doorway and the family page):** one unbroken track; the filled part ends at the current dot; the three dots are the same size on one line; the three labels sit on one line, centred under their dots, the current one bolder but no bigger. Seen broken on 2 Dec (screenshot): the track had a break and "Pickup" sat lower than the others.
+- [ ] **Dates (Doorway Partner upload: Issued on, Valid until):** the number pad opens; typing 09092030 shows 09/09/2030; backspace deletes a slash together with the digit before it; the calendar button opens a calendar, the month and year can be changed, and tapping a day fills the field.
+- [ ] **Vehicle model (Doorway Partner, Add a vehicle):** a list of common outstation vehicles, and **Other** shows the Make and Model boxes. Skipping it says "Choose the model, or Other".
+- [ ] **Doorway Partner Profile:** Driver verification (Your documents, with its status, or **Expires soon** when an approved document lapses within 30 days), then Your vehicles (plate, model, seats and status per vehicle, each opening its papers and expiry dates; **Add a vehicle**; "Add your first vehicle to start listing trips." when there is none), then Sign out.
+- [ ] **A registration already on Doorway:** adding a vehicle whose number another account has says "This vehicle is already registered on Doorway. Contact support if it's yours." The database refuses it whatever the app does (tested); the phone check is only the message.
 
 ## Before launch (not testable until then)
 

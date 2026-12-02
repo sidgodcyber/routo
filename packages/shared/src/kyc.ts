@@ -190,6 +190,22 @@ export function kycChecklist(
   });
 }
 
+/** How far ahead an expiry date counts as soon. */
+export const EXPIRES_SOON_DAYS = 30;
+
+/**
+ * Items whose document runs out within `days` (today included) and has not
+ * already: for "Expires soon" on the partner app's profile. Items already
+ * expired are shown as expired instead.
+ */
+export function expiringSoon(
+  checklist: readonly ChecklistItem[],
+  { today = indiaToday(), days = EXPIRES_SOON_DAYS }: { today?: string; days?: number } = {},
+): ChecklistItem[] {
+  const limit = new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  return checklist.filter((item) => item.state !== 'expired' && item.document?.expires_on != null && item.document.expires_on <= limit);
+}
+
 /** Every document is uploaded and none is rejected or lapsed: the driver can send KYC for review. */
 export function readyToSubmit(checklist: readonly ChecklistItem[]): boolean {
   return checklist.every((item) => item.state === 'pending' || item.state === 'approved');

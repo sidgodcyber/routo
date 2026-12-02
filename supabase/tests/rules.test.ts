@@ -5,7 +5,8 @@
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { splitPrice } from '../../packages/shared/src/fare.ts';
-import { ERR, closeDb, db, pgError, sql } from './support/db.ts';
+import { randomInt } from 'node:crypto';
+import { ERR, as, closeDb, db, pgError, sql, user } from './support/db.ts';
 import {
   addAllStops,
   addApprovedDoc,
@@ -123,6 +124,40 @@ describe('rule 1: commercial vehicles, at most 6 bookable seats', () => {
     } finally {
       await sql('delete from public.seat_layouts where id = $1', [layout!.id]);
     }
+  });
+});
+
+describe('one registration number, one vehicle', () => {
+  function addAs(driverId: string, registration: string, commit = false) {
+    return as(
+      user(driverId),
+      (c) =>
+        c.query(
+          `insert into public.vehicles (driver_id, registration_number, make, model, layout_id)
+           select $1, $2, 'Toyota', 'Innova Crysta', id from public.seat_layouts where code = 'suv_6_bench'`,
+          [driverId, registration],
+        ),
+      { commit },
+    );
+  }
+
+  it('refuses a second driver adding a registration another account already has', async () => {
+    const first = await createApprovedDriver('First Owner');
+    const second = await createApprovedDriver('Second Driver');
+    const registration = `UK07TB${randomInt(1000, 9999)}${randomInt(0, 9)}`;
+    await addAs(first, registration, true);
+
+    const err = await pgError(addAs(second, registration));
+    expect(err.code).toBe(ERR.uniqueViolation);
+    expect(err.constraint).toBe('vehicles_registration_number_key');
+    // Nor can the same driver add it a second time.
+    expect((await pgError(addAs(first, registration))).code).toBe(ERR.uniqueViolation);
+  });
+
+  it('stores registrations in one form, so spacing or case cannot make a second record', async () => {
+    const driver = await createApprovedDriver();
+    expect((await pgError(addAs(driver, 'uk07tb1234'))).code).toBe(ERR.checkViolation);
+    expect((await pgError(addAs(driver, 'UK 07 TB 1234'))).code).toBe(ERR.checkViolation);
   });
 });
 
