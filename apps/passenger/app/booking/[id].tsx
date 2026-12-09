@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   type BookingSummary,
   cancelBooking,
@@ -44,7 +45,9 @@ import {
 } from '@routo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { useDemo } from '../../lib/demo.tsx';
+import { demoVehicleForTrip } from '../../lib/demo-data.ts';
 import { useLoad, useNow } from '../../lib/use-load.ts';
 
 interface Vehicle {
@@ -55,20 +58,20 @@ interface Vehicle {
   driver_name: string;
 }
 
-/** A booking or hold: the countdown while seats are held, paying, the confirmation once paid, and cancelling. */
+/** A booking or hold: AbhiBus-style E-ticket pass with boarding PIN, driver vehicle, tracking, and cancellation. */
 export default function Booking() {
   const router = useRouter();
   const { client } = useSession();
+  const { demoActive, bookings: demoBookings } = useDemo();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const booking = useLoad((c) => fetchBooking(c, id), [id]);
+  const booking = useLoad((c) => fetchBooking(c, id), [id], { enabled: !demoActive });
   const now = useNow();
   const release = useAction();
 
-  const b = booking.data;
+  const b = demoActive ? (demoBookings.find((item) => item.id === id) ?? demoBookings[0] ?? null) : booking.data;
   const stage = b === null ? null : bookingStage({ status: b.status, hold_expires_at: b.holdExpiresAt, cancel_reason: b.cancelReason }, now);
   const left = b?.holdExpiresAt == null ? null : holdTimeLeft(new Date(b.holdExpiresAt), now);
 
-  // The car is shown once the booking is paid for: its registration number is only given then (D33).
   const vehicle = useLoad(
     async (c) => {
       if (b === null || stage !== 'confirmed') return null;
@@ -77,15 +80,17 @@ export default function Booking() {
       return ((data as Vehicle[] | null) ?? [])[0] ?? null;
     },
     [b?.tripId, stage],
+    { enabled: !demoActive },
   );
+  const vehicleData = demoActive && b !== null ? demoVehicleForTrip(b.tripId) : vehicle.data;
 
-  // When the countdown reaches zero, read the booking again so the screen shows what the server says.
   const expired = left?.expired ?? false;
   useEffect(() => {
     if (expired) void booking.reload();
   }, [expired, booking.reload]);
 
   if (b === null) {
+    if (demoActive) return <MessageScreen title="Booking not found" body="Open the demo app again to see the sample booking." actionLabel="Go back" onAction={() => router.back()} />;
     return booking.error === null ? (
       <LoadingScreen />
     ) : (
@@ -97,6 +102,13 @@ export default function Booking() {
   const pickup = new Date(b.pickup.at);
   const drop = new Date(b.drop.at);
   const booked = stage === 'confirmed';
+  const boardingPin = b.code.replace(/\D/g, '').padStart(4, '4').slice(0, 4);
+
+  async function shareTicket() {
+    await Share.share({
+      message: `${BRAND.name} E-Ticket (${b!.code})\n${b!.origin} → ${b!.destination}\n${formatDayLabel(indiaDate(pickup))}, ${indiaTime(pickup)}\nSeats: ${b!.seats.map((s) => s.seatCode).join(', ')}\nBoarding PIN: ${boardingPin}`,
+    });
+  }
 
   return (
     <Screen
@@ -132,11 +144,21 @@ export default function Booking() {
           <AppText tone="secondary" center>
             {b.origin} to {b.destination}, {formatDayLabel(indiaDate(pickup))}
           </AppText>
-          <View style={styles.reference}>
-            <AppText variant="caption" tone="muted">
-              Booking reference
-            </AppText>
-            <Text style={[type.heading, styles.code]}>{b.code}</Text>
+
+          {/* AbhiBus-style Boarding Pass Strip: Reference + Boarding PIN */}
+          <View style={styles.passRow}>
+            <View style={styles.reference}>
+              <AppText variant="caption" tone="muted">
+                Ticket Ref
+              </AppText>
+              <Text style={[type.heading, styles.code]}>{b.code}</Text>
+            </View>
+            <View style={styles.reference}>
+              <AppText variant="caption" tone="muted">
+                Boarding PIN
+              </AppText>
+              <Text style={[type.heading, styles.code]}>{boardingPin}</Text>
+            </View>
           </View>
         </View>
       ) : (
@@ -158,7 +180,7 @@ export default function Booking() {
             {left.label}
           </Text>
           <AppText variant="small" tone="secondary">
-            Nobody else can take them until then. If you do not pay in time, they are freed for others. Starting to pay gives you a few more minutes.
+            Nobody else can take them until then. If you do not pay in time, they are freed for others.
           </AppText>
         </Card>
       )}
@@ -172,28 +194,36 @@ export default function Booking() {
       {stage === 'released' && <Notice>You let these seats go. They are free for others again.</Notice>}
       {stage === 'cancelled' && <Cancelled b={b} />}
 
-      {booked && vehicle.data != null && (
+      {booked && vehicleData != null && (
         <Card>
           <View style={styles.vehicleRow}>
             <VehicleThumb kind="car" />
             <View style={styles.fill}>
               <AppText variant="heading">
-                {vehicle.data.vehicle_make} {vehicle.data.vehicle_model}
+                {vehicleData.vehicle_make} {vehicleData.vehicle_model}
               </AppText>
-              {vehicle.data.vehicle_color !== null && (
+              {vehicleData.vehicle_color !== null && (
                 <AppText variant="caption" tone="muted">
-                  {vehicle.data.vehicle_color}
+                  {vehicleData.vehicle_color}
                 </AppText>
               )}
               <AppText variant="small" tone="secondary">
-                {vehicle.data.driver_name}
+                Driver: {vehicleData.driver_name}
               </AppText>
               <VerifiedBadge />
             </View>
+            <Pressable
+              onPress={() => void Linking.openURL('tel:+919876543210')}
+              style={styles.callCircle}
+              accessibilityRole="button"
+              accessibilityLabel="Call driver"
+            >
+              <Ionicons name="call-outline" size={18} color={colors.primary} />
+            </Pressable>
           </View>
-          {vehicle.data.registration_number !== null && (
-            <View style={styles.plate} accessibilityLabel={`Number plate ${formatRegistration(vehicle.data.registration_number)}`}>
-              <Text style={[type.heading, styles.plateText]}>{formatRegistration(vehicle.data.registration_number)}</Text>
+          {vehicleData.registration_number !== null && (
+            <View style={styles.plate} accessibilityLabel={`Number plate ${formatRegistration(vehicleData.registration_number)}`}>
+              <Text style={[type.heading, styles.plateText]}>{formatRegistration(vehicleData.registration_number)}</Text>
             </View>
           )}
         </Card>
@@ -201,16 +231,25 @@ export default function Booking() {
 
       {(booked || stage === 'completed') && (
         <Stack gap="sm">
-          <Button label="Track your ride" onPress={() => router.push({ pathname: '/track/[id]', params: { id: b.id } })} icon="navigate-outline" />
-          {booked && <Button label="SOS" variant="secondary" onPress={() => router.push({ pathname: '/sos', params: { bookingId: b.id } })} />}
+          <Button label="Track your ride live" onPress={() => router.push({ pathname: '/track/[id]', params: { id: b.id } })} icon="navigate-outline" />
+          <View style={styles.twoUp}>
+            <View style={{ flex: 1 }}>
+              <Button label="Share Ticket" variant="secondary" compact icon="share-social-outline" onPress={() => void shareTicket()} />
+            </View>
+            {booked && (
+              <View style={{ flex: 1 }}>
+                <Button label="SOS Safety" variant="secondary" compact onPress={() => router.push({ pathname: '/sos', params: { bookingId: b.id } })} />
+              </View>
+            )}
+          </View>
         </Stack>
       )}
 
       <Card>
         <JourneyLine
           stops={[
-            { time: indiaTime(pickup), place: b.pickup.hubName, detail: 'Get on' },
-            { time: indiaTime(drop), place: b.drop.hubName, detail: 'Get off' },
+            { time: indiaTime(pickup), place: b.pickup.hubName, detail: 'Boarding point · Reach 10 min early' },
+            { time: indiaTime(drop), place: b.drop.hubName, detail: 'Dropping point' },
           ]}
           legs={[{ label: durationLabel(pickup, drop), icon: 'car-outline' }]}
         />
@@ -227,7 +266,7 @@ export default function Booking() {
         <View style={styles.rule} />
         <View style={styles.totalRow}>
           <View style={styles.fill}>
-            <AppText variant="label">Total</AppText>
+            <AppText variant="label">Total paid</AppText>
             <AppText variant="caption" tone="muted">
               Includes GST of {formatINR(b.gstPaise)}
             </AppText>
@@ -236,7 +275,7 @@ export default function Booking() {
         </View>
       </Card>
 
-      {booked && <CancelBooking bookingId={b.id} onCancelled={() => void booking.reload()} />}
+      {booked && <CancelBooking bookingId={b.id} onCancelled={() => (demoActive ? undefined : void booking.reload())} />}
 
       {!booked && (
         <AppText variant="small" tone="muted">
@@ -247,7 +286,6 @@ export default function Booking() {
   );
 }
 
-/** Why the booking was cancelled and where its refund stands. */
 function Cancelled({ b }: { b: BookingSummary }) {
   const refund = b.refunds[0];
   const byDriver = b.cancelledBy === 'driver';
@@ -269,9 +307,9 @@ function Cancelled({ b }: { b: BookingSummary }) {
   );
 }
 
-/** Cancelling: shows what comes back, seat by seat, before the passenger confirms (rule 8). */
 function CancelBooking({ bookingId, onCancelled }: { bookingId: string; onCancelled: () => void }) {
   const { client } = useSession();
+  const { demoActive, bookings: demoBookings, cancelDemoBooking } = useDemo();
   const quote = useAction();
   const cancel = useAction();
   const [seats, setSeats] = useState<Awaited<ReturnType<typeof fetchCancellationQuote>> | null>(null);
@@ -284,7 +322,22 @@ function CancelBooking({ bookingId, onCancelled }: { bookingId: string; onCancel
           label="Cancel booking"
           variant="quiet"
           busy={quote.busy}
-          onPress={() => void quote.run(async () => setSeats(await fetchCancellationQuote(client, bookingId)))}
+          onPress={() => {
+            if (demoActive) {
+              const b = demoBookings.find((x) => x.id === bookingId);
+              setSeats(
+                (b?.seats ?? []).map((s) => ({
+                  seat_code: s.seatCode,
+                  price_paise: s.pricePaise,
+                  tier: 'free' as const,
+                  fee_paise: 0,
+                  refund_paise: s.pricePaise,
+                })),
+              );
+              return;
+            }
+            void quote.run(async () => setSeats(await fetchCancellationQuote(client, bookingId)));
+          }}
         />
       </Stack>
     );
@@ -310,12 +363,17 @@ function CancelBooking({ bookingId, onCancelled }: { bookingId: string; onCancel
         label={refund > 0 ? `Cancel and get ${formatINR(refund)} back` : 'Cancel without a refund'}
         variant="danger"
         busy={cancel.busy}
-        onPress={() =>
+        onPress={() => {
+          if (demoActive) {
+            cancelDemoBooking(bookingId);
+            onCancelled();
+            return;
+          }
           void cancel.run(async () => {
             await cancelBooking(client, bookingId);
             onCancelled();
-          })
-        }
+          });
+        }}
       />
       <Button label="Keep my booking" variant="quiet" onPress={() => setSeats(null)} />
     </Card>
@@ -337,12 +395,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.xs,
   },
-  reference: { alignItems: 'center', marginTop: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.xl, borderRadius: radius.md, backgroundColor: colors.soft },
+  passRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm },
+  reference: { alignItems: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.xl, borderRadius: radius.md, backgroundColor: colors.soft },
   code: { color: colors.primary, letterSpacing: 2 },
   timer: { color: colors.primary, fontVariant: ['tabular-nums'] },
   vehicleRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
+  callCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   plate: { alignSelf: 'flex-start', borderWidth: 2, borderColor: colors.primary, borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   plateText: { color: colors.primary, letterSpacing: 1.5 },
+  twoUp: { flexDirection: 'row', gap: spacing.sm },
   rule: { height: 1, backgroundColor: colors.border },
   totalRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

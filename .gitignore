@@ -40,3 +40,10 @@ apps/admin/next-env.d.ts
 
 # Design checks (taste-skill), regenerated on each run
 .taste-skill/
+
+# Local Expo dev runtime artifacts
+expo-start.log
+expo-start.err.log
+expo-start.pid
+expo-qr.png
+expo-qr-passenger.png

@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
+import { useDemo } from '../lib/demo.tsx';
 
 /** How long to wait for a location fix before sending the SOS without one. */
 const FIX_TIMEOUT_MS = 8_000;
@@ -31,6 +32,7 @@ async function whereAmI(): Promise<{ lat: number; lng: number } | null> {
  */
 export default function Sos() {
   const { client } = useSession();
+  const { demoActive } = useDemo();
   const { bookingId } = useLocalSearchParams<{ bookingId?: string }>();
   const send = useAction();
   const [sent, setSent] = useState<{ located: boolean } | null>(null);
@@ -48,13 +50,17 @@ export default function Sos() {
               variant="danger"
               label="Send SOS now"
               busy={send.busy}
-              onPress={() =>
+              onPress={() => {
+                if (demoActive) {
+                  setSent({ located: true });
+                  return;
+                }
                 void send.run(async () => {
                   const at = await whereAmI();
                   await raiseSos(client, { bookingId: bookingId ?? null, lat: at?.lat ?? null, lng: at?.lng ?? null });
                   setSent({ located: at !== null });
-                })
-              }
+                });
+              }}
             />
           </Card>
         ) : (

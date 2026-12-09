@@ -1,7 +1,9 @@
 import { type VehicleRecord, useSession, useSignOut } from '@routo/mobile';
 import { type KycDocument, KYC_DOCS, expiringSoon, formatIndianDate, formatRegistration, kycChecklist } from '@routo/shared';
-import { AccountScreen, AppText, Button, Card, ListRow, LoadingScreen, SectionHeader, StatusBadge } from '@routo/ui';
+import { AccountScreen, AppText, Button, Card, ListRow, LoadingScreen, Notice, SectionHeader, StatusBadge } from '@routo/ui';
 import { type Href, useRouter } from 'expo-router';
+import { Alert } from 'react-native';
+import { useDemo } from '../../lib/demo.tsx';
 import { KYC_STATUS, VEHICLE_STATUS } from '../../lib/labels.ts';
 import { usePartnerData } from '../../lib/use-partner-data.ts';
 
@@ -16,10 +18,12 @@ function expiryNote(documents: readonly KycDocument[], vehicleId: string | null)
 
 /** Profile, then the driver's verification, then their vehicles, then Sign out (AccountScreen puts it last). */
 export default function Profile() {
-  const { account } = useSession();
+  const { account: sessionAccount } = useSession();
+  const { demoActive, account: demoAccount, exitDemo } = useDemo();
   const { data } = usePartnerData();
   const { busy, onSignOut } = useSignOut();
   const router = useRouter();
+  const account = demoActive ? demoAccount : sessionAccount;
   if (account === null) return <LoadingScreen />;
 
   const documents = data?.documents ?? [];
@@ -29,7 +33,15 @@ export default function Profile() {
   const documentsBadge = kyc === undefined ? undefined : kyc === 'approved' && driverExpiry !== null ? EXPIRES_SOON : KYC_STATUS[kyc];
 
   return (
-    <AccountScreen account={account} busy={busy} onEditProfile={() => router.push('/edit-profile')} onSignOut={onSignOut}>
+    <AccountScreen
+      account={account}
+      busy={demoActive ? false : busy}
+      onEditProfile={() =>
+        demoActive ? Alert.alert('Demo mode', 'Profile editing needs a signed-in account.') : router.push('/edit-profile')
+      }
+      onSignOut={demoActive ? exitDemo : onSignOut}
+    >
+      {demoActive && <Notice icon="flask-outline">Demo mode: sample data, no server. Sign out below to leave it.</Notice>}
       <SectionHeader title="Driver verification" />
       <Card>
         <ListRow
@@ -49,7 +61,7 @@ export default function Profile() {
         {data?.vehicles.map((v) => (
           <VehicleRow key={v.id} vehicle={v} documents={documents} onPress={() => router.push(`/vehicles/${v.id}` as Href)} />
         ))}
-        <Button label="Add a vehicle" variant="secondary" icon="add" onPress={() => router.push('/vehicles/new')} />
+        {!demoActive && <Button label="Add a vehicle" variant="secondary" icon="add" onPress={() => router.push('/vehicles/new')} />}
       </Card>
     </AccountScreen>
   );

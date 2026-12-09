@@ -1,9 +1,10 @@
 import { type TripSummary, fetchMyTrips, friendlyError, useSession } from '@routo/mobile';
 import { BRAND, type PartnerStage, formatDayLabel, formatINR, formatRegistration, indiaDate, indiaTime, partnerStage } from '@routo/shared';
-import { AppText, Button, Card, ErrorBanner, Icon, ListRow, LoadingScreen, Screen, StatusBadge, Wordmark, colors, spacing } from '@routo/ui';
+import { AppText, Button, Card, ErrorBanner, Icon, ListRow, LoadingScreen, Notice, Screen, StatusBadge, Wordmark, colors, spacing } from '@routo/ui';
 import { Pressable, View } from 'react-native';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useDemo } from '../../lib/demo.tsx';
 import { TRIP_STATUS, VEHICLE_STATUS } from '../../lib/labels.ts';
 import { usePartnerData } from '../../lib/use-partner-data.ts';
 
@@ -13,6 +14,7 @@ import { usePartnerData } from '../../lib/use-partner-data.ts';
  */
 export default function Trips() {
   const { data, error } = usePartnerData();
+  const { demoActive } = useDemo();
   const router = useRouter();
 
   if (data === null) {
@@ -28,9 +30,16 @@ export default function Trips() {
     <Screen>
       <Wordmark height={26} name={BRAND.name} label="Partner" />
       <AppText variant="title">Your trips</AppText>
+      {demoActive && (
+        <Notice icon="flask-outline">Demo mode: sample trips, passengers and vehicles. Sign out in Profile to leave it.</Notice>
+      )}
       <ErrorBanner message={error} />
       {stage.stage === 'ready' ? (
-        <TripList onCreate={() => router.push('/trips/new')} onOpen={(id) => router.push(`/trips/${id}` as Href)} />
+        <TripList
+          onCreate={() => router.push('/trips/new')}
+          onOpen={(id) => router.push(`/trips/${id}` as Href)}
+          onOpenChain={() => router.push('/chain-requests')}
+        />
       ) : (
         <NextStep
           stage={stage}
@@ -113,14 +122,15 @@ function NextStep({
   }
 }
 
-function TripList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (id: string) => void }) {
+function TripList({ onCreate, onOpen, onOpenChain }: { onCreate: () => void; onOpen: (id: string) => void; onOpenChain: () => void }) {
   const { client, userId, serverIsLocal } = useSession();
+  const { demoActive, trips: demoTrips } = useDemo();
   const [trips, setTrips] = useState<TripSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      if (userId === null) return;
+      if (demoActive || userId === null) return;
       let active = true;
       fetchMyTrips(client, userId)
         .then((next) => active && (setTrips(next), setError(null)))
@@ -128,21 +138,38 @@ function TripList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (id: str
       return () => {
         active = false;
       };
-    }, [client, userId, serverIsLocal]),
+    }, [client, demoActive, userId, serverIsLocal]),
   );
+
+  // Demo trips that have not finished yet, the same set fetchMyTrips returns.
+  const shown: TripSummary[] | null = demoActive
+    ? demoTrips
+        .filter((t) => t.status === 'draft' || t.status === 'scheduled' || t.status === 'booking_closed' || t.status === 'in_progress')
+        .map((t) => ({
+          id: t.id,
+          status: t.status,
+          departureAt: t.departureAt,
+          origin: t.origin,
+          destination: t.destination,
+          vehicle: t.vehicle,
+          basePricePaise: t.basePricePaise,
+          isReturnDeal: t.isReturnDeal,
+        }))
+    : trips;
 
   return (
     <>
-      <Button label="Create a trip" onPress={onCreate} icon="add" />
+      {!demoActive && <Button label="Create a trip" onPress={onCreate} icon="add" />}
+      <Button label="Chain route requests" variant="secondary" onPress={onOpenChain} icon="git-network-outline" />
       <ErrorBanner message={error} />
-      {trips !== null &&
-        (trips.length === 0 ? (
+      {shown !== null &&
+        (shown.length === 0 ? (
           <Card soft>
             <AppText variant="heading">No upcoming trips</AppText>
             <AppText tone="secondary">Create one and passengers can book its seats.</AppText>
           </Card>
         ) : (
-          trips.map((t) => {
+          shown.map((t) => {
             const at = new Date(t.departureAt);
             return (
               <Pressable

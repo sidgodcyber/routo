@@ -42,11 +42,15 @@ export function MessageScreen({
   body,
   actionLabel,
   onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
 }: {
   title: string;
   body: string;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
 }) {
   return (
     <Screen>
@@ -54,6 +58,9 @@ export function MessageScreen({
         <AppText variant="title">{title}</AppText>
         <AppText tone="secondary">{body}</AppText>
         {actionLabel !== undefined && onAction !== undefined && <Button label={actionLabel} onPress={onAction} />}
+        {secondaryActionLabel !== undefined && onSecondaryAction !== undefined && (
+          <Button label={secondaryActionLabel} variant="secondary" onPress={onSecondaryAction} />
+        )}
       </View>
     </Screen>
   );
@@ -75,6 +82,8 @@ export interface PhoneSignInProps {
   onSubmitCode: (code: string) => void;
   onChangeNumber: () => void;
   onResendCode: () => void;
+  /** Extra content below the form, such as a development preview link. */
+  footer?: ReactNode;
 }
 
 export function PhoneSignInScreen(props: PhoneSignInProps) {
@@ -85,6 +94,7 @@ export function PhoneSignInScreen(props: PhoneSignInProps) {
         <AppText tone="secondary">{props.tagline}</AppText>
       </View>
       {props.step === 'phone' ? <PhoneStep {...props} /> : <CodeStep {...props} />}
+      {props.footer}
     </Screen>
   );
 }

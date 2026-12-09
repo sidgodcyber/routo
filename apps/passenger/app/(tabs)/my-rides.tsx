@@ -4,6 +4,7 @@ import { AppText, Card, Chip, ErrorBanner, Icon, LoadingScreen, Screen, StatusBa
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useDemo } from '../../lib/demo.tsx';
 import { useLoad, useNow } from '../../lib/use-load.ts';
 
 type Tab = 'upcoming' | 'past';
@@ -12,13 +13,17 @@ type Tab = 'upcoming' | 'past';
 export default function Bookings() {
   const router = useRouter();
   const { userId } = useSession();
-  const bookings = useLoad((client) => (userId === null ? Promise.resolve([]) : fetchMyBookings(client, userId)), [userId]);
+  const { demoActive, bookings: demoBookings } = useDemo();
+  const bookings = useLoad((client) => (userId === null ? Promise.resolve([]) : fetchMyBookings(client, userId)), [userId], {
+    enabled: !demoActive,
+  });
   const now = useNow();
   const [tab, setTab] = useState<Tab>('upcoming');
+  const data = demoActive ? demoBookings : bookings.data;
 
-  if (bookings.data === null && bookings.error === null) return <LoadingScreen />;
+  if (data === null && bookings.error === null) return <LoadingScreen />;
 
-  const rows = (bookings.data ?? []).map((b) => {
+  const rows = (data ?? []).map((b) => {
     const stage = bookingStage({ status: b.status, hold_expires_at: b.holdExpiresAt, cancel_reason: b.cancelReason }, now);
     const upcoming = (stage === 'held' || stage === 'confirmed') && new Date(b.drop.at) > now;
     return { b, stage, upcoming };

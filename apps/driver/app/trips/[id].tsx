@@ -17,6 +17,7 @@ import {
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
+import { useDemo } from '../../lib/demo.tsx';
 import { SEAT_CLASS, TRIP_STATUS } from '../../lib/labels.ts';
 import { isTracking, sendWaitingPositions, startTracking, stopTracking } from '../../lib/tracking.ts';
 
@@ -24,6 +25,7 @@ import { isTracking, sendWaitingPositions, startTracking, stopTracking } from '.
 export default function Trip() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { client, serverIsLocal } = useSession();
+  const { demoActive, getTrip, publishTrip: publishDemoTrip, cancelTrip: cancelDemoTrip, deleteTrip, startTrip: startDemoTrip, endTrip: endDemoTrip } = useDemo();
   const router = useRouter();
   const action = useAction();
   const [trip, setTrip] = useState<TripDetail | null>(null);
@@ -41,16 +43,21 @@ export default function Trip() {
   // Read again on every visit: starting a trip happens on another screen.
   useFocusEffect(
     useCallback(() => {
-      void load();
-    }, [load]),
+      if (!demoActive) void load();
+    }, [demoActive, load]),
   );
 
-  if (trip === null) {
+  const shown = demoActive ? getTrip(id) : trip;
+  if (shown === null || shown === undefined) {
     return loadError === null ? <LoadingScreen /> : <MessageScreen title="Could not load this trip" body={loadError} />;
   }
 
   const onPublish = () => {
-    void action.run(() => publishTrip(client, trip.id)).then((ok) => {
+    if (demoActive) {
+      publishDemoTrip(shown.id);
+      return;
+    }
+    void action.run(() => publishTrip(client, shown.id)).then((ok) => {
       if (ok) void load();
     });
   };
@@ -60,24 +67,42 @@ export default function Trip() {
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: () => void action.run(() => deleteDraftTrip(client, trip.id)).then((ok) => ok && router.back()),
+        onPress: () => {
+          if (demoActive) {
+            deleteTrip(shown.id);
+            router.back();
+            return;
+          }
+          void action.run(() => deleteDraftTrip(client, shown.id)).then((ok) => ok && router.back());
+        },
       },
     ]);
+
+  const onStart = () => {
+    if (!demoActive) {
+      router.push({ pathname: '/start/[id]', params: { id: shown.id } });
+      return;
+    }
+    Alert.alert('Start this trip?', 'Demo mode: the selfie and location checks are skipped, and the trip starts straight away.', [
+      { text: 'Not yet', style: 'cancel' },
+      { text: 'Start trip', onPress: () => startDemoTrip(shown.id) },
+    ]);
+  };
 
   return (
     <Screen>
       <Card>
         <AppText variant="title">
-          {trip.origin} to {trip.destination}
+          {shown.origin} to {shown.destination}
         </AppText>
-        <StatusBadge {...TRIP_STATUS[trip.status]} />
-        <Row label="Departure" value={formatIndiaDateTime(new Date(trip.departureAt))} />
-        <Row label="Bookings close" value={formatIndiaDateTime(new Date(trip.bookingClosesAt))} />
-        <Row label="Vehicle" value={trip.vehicle} />
-        {trip.isReturnDeal && trip.comparePaise !== null && (
-          <Row label="Return trip deal" value={`Regular fare ${formatINR(trip.comparePaise)}`} />
+        <StatusBadge {...TRIP_STATUS[shown.status]} />
+        <Row label="Departure" value={formatIndiaDateTime(new Date(shown.departureAt))} />
+        <Row label="Bookings close" value={formatIndiaDateTime(new Date(shown.bookingClosesAt))} />
+        <Row label="Vehicle" value={shown.vehicle} />
+        {shown.isReturnDeal && shown.comparePaise !== null && (
+          <Row label="Return trip deal" value={`Regular fare ${formatINR(shown.comparePaise)}`} />
         )}
-        {trip.status === 'draft' && (
+        {shown.status === 'draft' && (
           <AppText variant="small" tone="muted">
             Passengers cannot see a draft. Publish it to open its seats for booking.
           </AppText>
@@ -87,32 +112,50 @@ export default function Trip() {
       <Card>
         <AppText variant="heading">Stops</AppText>
         <JourneyLine
-          stops={trip.stops.map((s) => ({ time: indiaTime(new Date(s.scheduledAt)), place: s.name, detail: s.kind === 'pickup' ? 'Pickup' : 'Drop' }))}
+          stops={shown.stops.map((s) => ({ time: indiaTime(new Date(s.scheduledAt)), place: s.name, detail: s.kind === 'pickup' ? 'Pickup' : 'Drop' }))}
         />
       </Card>
 
       <Card>
         <AppText variant="heading">Seats</AppText>
-        {trip.seats.map((s) => (
+        {shown.seats.map((s) => (
           <ValueRow key={s.code} label={`${s.code} · ${SEAT_CLASS[s.seatClass]}`} value={formatINR(s.pricePaise)} />
         ))}
       </Card>
 
       <ErrorBanner message={action.error} />
-      {trip.status === 'draft' && (
+      {shown.status === 'draft' && (
         <>
           <Button label="Publish trip" onPress={onPublish} busy={action.busy} />
           <Button label="Delete draft" variant="quiet" onPress={onDelete} disabled={action.busy} />
         </>
       )}
-      {trip.status !== 'draft' && trip.status !== 'cancelled' && (
-        <Button label="Passenger list" variant="secondary" onPress={() => router.push({ pathname: '/manifest/[id]', params: { id: trip.id } })} />
+      {shown.status !== 'draft' && shown.status !== 'cancelled' && (
+        <Button label="Passenger list" variant="secondary" onPress={() => router.push({ pathname: '/manifest/[id]', params: { id: shown.id } })} />
       )}
-      {(trip.status === 'scheduled' || trip.status === 'booking_closed') && (
-        <Button label="Start trip" onPress={() => router.push({ pathname: '/start/[id]', params: { id: trip.id } })} />
+      {(shown.status === 'scheduled' || shown.status === 'booking_closed') && <Button label="Start trip" onPress={onStart} />}
+      {shown.status === 'in_progress' && (
+        <OnTheWay tripId={shown.id} onEnded={() => (demoActive ? undefined : void load())} />
       )}
-      {trip.status === 'in_progress' && <OnTheWay tripId={trip.id} onEnded={() => void load()} />}
-      {(trip.status === 'scheduled' || trip.status === 'booking_closed') && <CancelTrip tripId={trip.id} onCancelled={() => void load()} />}
+      {(shown.status === 'scheduled' || shown.status === 'booking_closed') && (
+        <CancelTrip
+          tripId={shown.id}
+          onCancelled={() => {
+            if (demoActive) {
+              cancelDemoTrip(shown.id);
+              return;
+            }
+            void load();
+          }}
+          demoActive={demoActive}
+        />
+      )}
+      {shown.status === 'completed' && (
+        <Card>
+          <AppText variant="heading">Trip completed</AppText>
+          <AppText tone="secondary">The passenger list is closed and no more seats can be booked.</AppText>
+        </Card>
+      )}
     </Screen>
   );
 }
@@ -121,7 +164,7 @@ export default function Trip() {
  * Cancelling a published trip: every passenger who paid gets a full refund
  * (rule 8), and they see the reason given here.
  */
-function CancelTrip({ tripId, onCancelled }: { tripId: string; onCancelled: () => void }) {
+function CancelTrip({ tripId, onCancelled, demoActive }: { tripId: string; onCancelled: () => void; demoActive: boolean }) {
   const { client } = useSession();
   const action = useAction();
   const [open, setOpen] = useState(false);
@@ -137,7 +180,12 @@ function CancelTrip({ tripId, onCancelled }: { tripId: string; onCancelled: () =
   }
   if (!open) return <Button label="Cancel trip" variant="quiet" onPress={() => setOpen(true)} />;
 
-  const confirm = () =>
+  const confirm = () => {
+    if (demoActive) {
+      onCancelled();
+      setDone('Trip cancelled in demo mode. Every passenger would be refunded in full.');
+      return;
+    }
     Alert.alert('Cancel this trip?', 'Every passenger who paid gets all their money back. This cannot be undone.', [
       { text: 'Keep the trip', style: 'cancel' },
       {
@@ -155,6 +203,7 @@ function CancelTrip({ tripId, onCancelled }: { tripId: string; onCancelled: () =
           }),
       },
     ]);
+  };
 
   return (
     <Card>
@@ -173,16 +222,44 @@ function CancelTrip({ tripId, onCancelled }: { tripId: string; onCancelled: () =
 /** While the trip runs: whether location is being shared, and ending the trip. */
 function OnTheWay({ tripId, onEnded }: { tripId: string; onEnded: () => void }) {
   const { client } = useSession();
+  const { demoActive, endTrip: endDemoTrip } = useDemo();
   const action = useAction();
   const [sharing, setSharing] = useState<boolean | null>(null);
   const [waiting, setWaiting] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
+      if (demoActive) return;
       void isTracking(tripId).then(setSharing);
       void sendWaitingPositions().then(setWaiting);
-    }, [tripId]),
+    }, [demoActive, tripId]),
   );
+
+  if (demoActive) {
+    return (
+      <Card>
+        <AppText variant="label">Trip in progress (demo)</AppText>
+        <AppText variant="small" tone="muted">
+          Passengers can follow the car and see the passenger list. Ending the trip stops the demo journey.
+        </AppText>
+        <Button
+          label="End trip"
+          onPress={() =>
+            Alert.alert('End this trip?', 'Demo mode: the trip is marked as completed.', [
+              { text: 'Not yet', style: 'cancel' },
+              {
+                text: 'End trip',
+                onPress: () => {
+                  endDemoTrip(tripId);
+                  onEnded();
+                },
+              },
+            ])
+          }
+        />
+      </Card>
+    );
+  }
 
   const end = () =>
     Alert.alert('End this trip?', 'Passengers stop seeing the car, and the trip is marked as completed.', [

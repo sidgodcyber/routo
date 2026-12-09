@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 // Defines the background location task as soon as the JavaScript loads (D77).
+import { DemoProvider, useDemo } from '../lib/demo.tsx';
 import { sendWaitingPositions } from '../lib/tracking.ts';
 
 void SplashScreen.preventAutoHideAsync();
@@ -22,20 +23,29 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {config.ok && client !== null ? (
-        <SessionProvider client={client} serverIsLocal={isLoopback(config.config.url)}>
-          <Navigator />
-        </SessionProvider>
-      ) : (
-        <NotSetUp problem={config.ok ? 'Could not start.' : config.problem} />
-      )}
+      <DemoProvider>
+        {config.ok && client !== null ? (
+          <SessionProvider client={client} serverIsLocal={isLoopback(config.config.url)}>
+            <Navigator />
+          </SessionProvider>
+        ) : (
+          <NotSetUp problem={config.ok ? 'Could not start.' : config.problem} />
+        )}
+      </DemoProvider>
     </SafeAreaProvider>
   );
 }
 
 function NotSetUp({ problem }: { problem: string }) {
+  const { enterDemo } = useDemo();
   useEffect(() => void SplashScreen.hideAsync(), []);
-  return <MessageScreen title={`${BRAND.partnerName} is not set up`} body={problem} />;
+  return (
+    <MessageScreen
+      title={`${BRAND.partnerName} is not set up`}
+      body={problem}
+      {...(__DEV__ && { secondaryActionLabel: 'Open demo mode (sample data)', onSecondaryAction: enterDemo })}
+    />
+  );
 }
 
 /** Screens opened from the tabs get a header with a back button. */
@@ -54,7 +64,9 @@ function Navigator() {
     void sendWaitingPositions();
   }, []);
   const { state, accountError, refreshAccount } = useSession();
-  const step = partnerStep(state);
+  const { demoActive, enterDemo } = useDemo();
+  // Demo mode previews every partner screen with sample data, with no backend or sign-in.
+  const step = demoActive ? 'ready' : partnerStep(state);
 
   useEffect(() => {
     if (step !== 'loading' || accountError !== null) void SplashScreen.hideAsync();
@@ -69,6 +81,7 @@ function Navigator() {
         body={accountError}
         actionLabel="Try again"
         onAction={() => void refreshAccount()}
+        {...(__DEV__ && { secondaryActionLabel: 'Open demo mode (sample data)', onSecondaryAction: enterDemo })}
       />
     );
   }
@@ -93,6 +106,7 @@ function Navigator() {
         <Stack.Screen name="vehicles/[id]" options={{ ...withHeader, title: 'Vehicle' }} />
         <Stack.Screen name="trips/new" options={{ ...withHeader, title: 'New trip' }} />
         <Stack.Screen name="trips/[id]" options={{ ...withHeader, title: 'Trip' }} />
+        <Stack.Screen name="chain-requests" options={{ ...withHeader, title: 'Chain requests' }} />
         <Stack.Screen name="start/[id]" options={{ ...withHeader, title: 'Start trip' }} />
         <Stack.Screen name="manifest/[id]" options={{ ...withHeader, title: 'Passenger list' }} />
       </Stack.Protected>

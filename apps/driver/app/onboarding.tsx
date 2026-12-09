@@ -1,6 +1,7 @@
 import { BRAND } from '@routo/shared';
 import { startKyc, useAction, useSession, useSignOut } from '@routo/mobile';
 import { AppText, Button, Card, ErrorBanner, Screen, Stack } from '@routo/ui';
+import { useDemo } from '../lib/demo.tsx';
 
 /**
  * Signed in, but not a driver yet. Starting verification makes them one
@@ -8,6 +9,7 @@ import { AppText, Button, Card, ErrorBanner, Screen, Stack } from '@routo/ui';
  */
 export default function Onboarding() {
   const { client, userId, account, refreshAccount } = useSession();
+  const { enterDemo } = useDemo();
   const signOut = useSignOut();
   const start = useAction();
 
@@ -36,6 +38,7 @@ export default function Onboarding() {
         <ErrorBanner message={start.error} />
         <Button label="Start verification" onPress={onStart} busy={start.busy} />
       </Card>
+      {__DEV__ && <Button label="Open demo mode (sample data)" variant="secondary" onPress={enterDemo} />}
       <Button label="Sign out" variant="quiet" onPress={signOut.onSignOut} busy={signOut.busy} />
     </Screen>
   );

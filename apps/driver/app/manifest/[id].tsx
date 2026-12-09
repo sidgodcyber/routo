@@ -5,6 +5,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useDemo } from '../../lib/demo.tsx';
 
 /**
  * The passenger list (rule 4, D77): frozen when bookings close; until then a
@@ -13,25 +14,36 @@ import { useCallback, useState } from 'react';
 export default function ManifestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { client } = useSession();
+  const { demoActive, getManifest, getTrip } = useDemo();
   const pdf = useAction();
-  const [data, setData] = useState<{ manifest: Manifest; trip: TripDetail } | null>(null);
+  const [loaded, setLoaded] = useState<{ manifest: Manifest; trip: TripDetail } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useAction();
 
   useFocusEffect(
     useCallback(() => {
+      if (demoActive) return;
       void load
         .run(async () => {
           const [manifest, trip] = await Promise.all([fetchManifest(client, id), fetchTrip(client, id)]);
-          setData({ manifest, trip });
+          setLoaded({ manifest, trip });
         })
         .then((ok) => !ok && setError('Could not load the passenger list.'));
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [client, id]),
+    }, [client, demoActive, id]),
   );
 
+  const demo = { manifest: getManifest(id), trip: getTrip(id) };
+  const data = demoActive ? (demo.manifest !== undefined && demo.trip !== undefined ? { manifest: demo.manifest, trip: demo.trip } : null) : loaded;
+
   if (data === null) {
-    return error === null ? <LoadingScreen /> : <MessageScreen title="Passenger list" body={load.error ?? error} />;
+    return demoActive ? (
+      <MessageScreen title="Passenger list" body="This demo trip has no passenger list." />
+    ) : error === null ? (
+      <LoadingScreen />
+    ) : (
+      <MessageScreen title="Passenger list" body={load.error ?? error} />
+    );
   }
   const { manifest, trip } = data;
 

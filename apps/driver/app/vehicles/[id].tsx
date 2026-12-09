@@ -1,7 +1,9 @@
 import { BRAND, formatRegistration, kycChecklist } from '@routo/shared';
 import { AppText, Card, ErrorBanner, LoadingScreen, MessageScreen, Row, Screen, StatusBadge } from '@routo/ui';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { Alert } from 'react-native';
 import { DocumentChecklist } from '../../components/document-checklist.tsx';
+import { useDemo } from '../../lib/demo.tsx';
 import { VEHICLE_STATUS } from '../../lib/labels.ts';
 import { usePartnerData } from '../../lib/use-partner-data.ts';
 
@@ -9,6 +11,7 @@ import { usePartnerData } from '../../lib/use-partner-data.ts';
 export default function Vehicle() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error } = usePartnerData();
+  const { demoActive } = useDemo();
   const router = useRouter();
 
   if (data === null) {
@@ -41,7 +44,11 @@ export default function Vehicle() {
         <AppText variant="label">Papers</AppText>
         <DocumentChecklist
           items={checklist}
-          onUpload={(item) => router.push(`/upload?docType=${item.docType}&vehicleId=${vehicle.id}` as Href)}
+          onUpload={(item) =>
+            demoActive
+              ? Alert.alert('Demo mode', 'Uploading papers needs a signed-in driver account.')
+              : router.push(`/upload?docType=${item.docType}&vehicleId=${vehicle.id}` as Href)
+          }
         />
       </Card>
       <ErrorBanner message={error} />

@@ -7,6 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DemoProvider, useDemo } from '../lib/demo.tsx';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -20,13 +21,15 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {config.ok && client !== null ? (
-        <SessionProvider client={client} serverIsLocal={isLoopback(config.config.url)}>
-          <Navigator />
-        </SessionProvider>
-      ) : (
-        <NotSetUp problem={config.ok ? 'Could not start.' : config.problem} />
-      )}
+      <DemoProvider>
+        {config.ok && client !== null ? (
+          <SessionProvider client={client} serverIsLocal={isLoopback(config.config.url)}>
+            <Navigator />
+          </SessionProvider>
+        ) : (
+          <NotSetUp problem={config.ok ? 'Could not start.' : config.problem} />
+        )}
+      </DemoProvider>
     </SafeAreaProvider>
   );
 }
@@ -47,7 +50,9 @@ const withHeader = {
 /** Signed out: sign-in. New account: profile. Otherwise the tabs (signInStep in packages/shared). */
 function Navigator() {
   const { state, accountError, refreshAccount } = useSession();
-  const step = signInStep(state);
+  const { demoActive } = useDemo();
+  // Demo mode previews every screen with sample data, with no backend or sign-in.
+  const step = demoActive ? 'ready' : signInStep(state);
 
   useEffect(() => {
     if (step !== 'loading' || accountError !== null) void SplashScreen.hideAsync();
@@ -78,16 +83,20 @@ function Navigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="rides" options={{ ...withHeader, title: 'Available rides' }} />
-        <Stack.Screen name="trip/[id]/index" options={{ ...withHeader, title: 'Select seats' }} />
-        <Stack.Screen name="trip/[id]/passengers" options={{ ...withHeader, title: 'Passengers' }} />
+        <Stack.Screen name="trip/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="trip/[id]/passengers" options={{ headerShown: false }} />
         <Stack.Screen name="booking/[id]" options={{ ...withHeader, title: 'Your booking' }} />
-        <Stack.Screen name="pay/[id]" options={{ ...withHeader, title: 'Pay' }} />
+        <Stack.Screen name="pay/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="track/[id]" options={{ ...withHeader, title: 'Live journey' }} />
         <Stack.Screen name="sos" options={{ ...withHeader, title: 'SOS' }} />
-        {/* Phase 9 design previews, development builds only (D95). */}
-        <Stack.Screen name="preview/connected-journey" options={{ ...withHeader, title: 'Your journey' }} />
-        <Stack.Screen name="preview/connected-confirmation" options={{ ...withHeader, title: 'Booked' }} />
+        <Stack.Screen name="chain/index" options={{ ...withHeader, title: 'Chain rides' }} />
+        <Stack.Screen name="chain/[id]" options={{ ...withHeader, title: 'Chain journey' }} />
+        <Stack.Screen name="chain/create" options={{ ...withHeader, title: 'Request chain route' }} />
       </Stack.Protected>
+      {/* Phase 9 design previews, development builds only (D95). Outside the guards, so the
+          sign-in screen can open them without a backend. */}
+      <Stack.Screen name="preview/connected-journey" options={{ ...withHeader, title: 'Your journey' }} />
+      <Stack.Screen name="preview/connected-confirmation" options={{ ...withHeader, title: 'Booked' }} />
     </Stack>
   );
 }

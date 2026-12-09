@@ -19,6 +19,8 @@ import Constants from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Share, StyleSheet, View } from 'react-native';
 import { LiveMap } from '../../components/live-map.tsx';
+import { useDemo } from '../../lib/demo.tsx';
+import { DEMO_TRIP_LIVE, demoVehicleForTrip } from '../../lib/demo-data.ts';
 import { useLoad } from '../../lib/use-load.ts';
 
 /** How often the car's position is read again. */
@@ -40,10 +42,15 @@ interface Vehicle {
 export default function Track() {
   const router = useRouter();
   const { client } = useSession();
+  const { demoActive, bookings: demoBookings } = useDemo();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const booking = useLoad((c) => fetchBooking(c, id), [id]);
-  const tripId = booking.data?.tripId;
-  const live = useLoad((c) => (tripId === undefined ? Promise.resolve(null) : fetchTripLive(c, tripId)), [tripId], { refreshMs: LIVE_REFRESH_MS });
+  const booking = useLoad((c) => fetchBooking(c, id), [id], { enabled: !demoActive });
+  const b = demoActive ? (demoBookings.find((item) => item.id === id) ?? demoBookings[0] ?? null) : booking.data;
+  const tripId = b?.tripId;
+  const live = useLoad((c) => (tripId === undefined ? Promise.resolve(null) : fetchTripLive(c, tripId)), [tripId], {
+    refreshMs: LIVE_REFRESH_MS,
+    enabled: !demoActive,
+  });
   // The car and driver, as on the booking: given to passengers with a paid seat (D33).
   const vehicle = useLoad(
     async (c) => {
@@ -53,22 +60,28 @@ export default function Track() {
       return ((data as Vehicle[] | null) ?? [])[0] ?? null;
     },
     [tripId],
+    { enabled: !demoActive },
   );
+  const vehicleData = demoActive && b !== null ? demoVehicleForTrip(b.tripId) : vehicle.data;
   const share = useAction();
 
-  if (booking.data === null) {
+  if (b === null) {
+    if (demoActive) return <MessageScreen title="Ride not found" body="Open the demo app again to see the sample ride." actionLabel="Go back" onAction={() => router.back()} />;
     return booking.error === null ? <LoadingScreen /> : <MessageScreen title="Could not load this ride" body={booking.error} />;
   }
-  const b = booking.data;
-  const l = live.data;
+  const l = demoActive ? DEMO_TRIP_LIVE : live.data;
   const position = l?.position ?? null;
   const running = l !== null && l.status !== 'completed' && l.status !== 'cancelled';
 
   async function shareWithFamily() {
-    const link = await createShareLink(client, b.id);
+    if (demoActive) {
+      await Share.share({ message: `Follow my ${BRAND.name} ride from ${b!.pickup.hubName} to ${b!.drop.hubName}.` });
+      return;
+    }
+    const link = await createShareLink(client, b!.id);
     const extra = Constants.expoConfig?.extra as { trackingUrl?: string; supabaseUrl: string };
     const url = trackingUrl(link.token, { trackingBase: extra.trackingUrl, supabaseUrl: extra.supabaseUrl });
-    await Share.share({ message: `Follow my ${BRAND.name} ride from ${b.pickup.hubName} to ${b.drop.hubName}: ${url}` });
+    await Share.share({ message: `Follow my ${BRAND.name} ride from ${b!.pickup.hubName} to ${b!.drop.hubName}: ${url}` });
   }
 
   const step = l === null ? 0 : journeyStep(l.status);
@@ -115,16 +128,16 @@ export default function Track() {
       </Card>
       <ErrorBanner message={live.error} />
 
-      {vehicle.data != null && (
+      {vehicleData != null && (
         <Card>
           <View style={styles.driverRow}>
-            <Avatar name={vehicle.data.driver_name} />
+            <Avatar name={vehicleData.driver_name} />
             <View style={styles.fill}>
-              <AppText variant="heading">{vehicle.data.driver_name}</AppText>
+              <AppText variant="heading">{vehicleData.driver_name}</AppText>
               <VerifiedBadge />
               <AppText variant="small" tone="secondary">
-                {vehicle.data.vehicle_make} {vehicle.data.vehicle_model}
-                {vehicle.data.registration_number === null ? '' : ` · ${formatRegistration(vehicle.data.registration_number)}`}
+                {vehicleData.vehicle_make} {vehicleData.vehicle_model}
+                {vehicleData.registration_number === null ? '' : ` · ${formatRegistration(vehicleData.registration_number)}`}
               </AppText>
             </View>
           </View>

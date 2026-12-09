@@ -366,6 +366,7 @@ export function ChoiceChips<T extends string>({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.chipsScrollWrap}
           contentContainerStyle={styles.chipsScroll}
           accessibilityRole="radiogroup"
           accessibilityLabel={label}
@@ -668,8 +669,8 @@ const styles = StyleSheet.create({
   between: { justifyContent: 'space-between' },
   tabular: { fontVariant: ['tabular-nums'] },
   screen: { flex: 1, backgroundColor: colors.background },
-  screenContent: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1, paddingBottom: spacing.xxl },
-  screenFlush: { gap: spacing.lg, flexGrow: 1, paddingBottom: spacing.xxl },
+  screenContent: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
+  screenFlush: { gap: spacing.lg, paddingBottom: spacing.xxl },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -724,7 +725,8 @@ const styles = StyleSheet.create({
   inputMulti: { paddingVertical: spacing.md, textAlignVertical: 'top' },
   inputLarge: { fontSize: 24, letterSpacing: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chipsScroll: { gap: spacing.sm, paddingRight: spacing.lg },
+  chipsScrollWrap: { flexGrow: 0, flexShrink: 0 },
+  chipsScroll: { gap: spacing.sm, paddingRight: spacing.lg, alignItems: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH + 4 },
   badge: {
     flexDirection: 'row',
@@ -745,8 +747,9 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: spacing.xs,
-    minHeight: size.chip,
+    height: size.chip,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
     borderWidth: 1,

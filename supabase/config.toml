@@ -456,6 +456,20 @@ enabled = true
 [functions.payments]
 verify_jwt = true
 
+# Chain Ride (D83): every call is made by a signed-in passenger or driver, and
+# the functions take the user from the JWT, never from the request body.
+[functions.create_route_claim]
+verify_jwt = true
+
+[functions.accept_route_segment]
+verify_jwt = true
+
+[functions.book_chain_ride]
+verify_jwt = true
+
+[functions.get_available_claims]
+verify_jwt = true
+
 [functions.razorpay-webhook]
 verify_jwt = false
 

@@ -2,13 +2,16 @@ import { submitKyc, useAction, useSession } from '@routo/mobile';
 import { BRAND, kycChecklist, readyToSubmit } from '@routo/shared';
 import { AppText, Button, Card, ErrorBanner, LoadingScreen, Screen, StatusBadge } from '@routo/ui';
 import { type Href, useRouter } from 'expo-router';
+import { Alert } from 'react-native';
 import { DocumentChecklist } from '../components/document-checklist.tsx';
+import { useDemo } from '../lib/demo.tsx';
 import { KYC_STATUS } from '../lib/labels.ts';
 import { usePartnerData } from '../lib/use-partner-data.ts';
 
 /** The driver's own three documents, and sending them for review. */
 export default function Documents() {
   const { client, userId } = useSession();
+  const { demoActive } = useDemo();
   const { data, error, reload } = usePartnerData();
   const submit = useAction();
   const router = useRouter();
@@ -26,7 +29,7 @@ export default function Documents() {
   const canSubmit = (status === 'draft' || status === 'rejected') && readyToSubmit(checklist);
 
   const onSubmit = () => {
-    if (userId === null) return;
+    if (demoActive || userId === null) return;
     void submit.run(async () => {
       await submitKyc(client, userId);
       await reload();
@@ -52,7 +55,11 @@ export default function Documents() {
       <Card>
         <DocumentChecklist
           items={checklist}
-          onUpload={(item) => router.push(`/upload?docType=${item.docType}` as Href)}
+          onUpload={(item) =>
+            demoActive
+              ? Alert.alert('Demo mode', 'Uploading documents needs a signed-in driver account.')
+              : router.push(`/upload?docType=${item.docType}` as Href)
+          }
         />
       </Card>
 
