@@ -13,7 +13,10 @@ import { deflateSync, crc32 } from 'node:zlib';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { RoutoClient } from '../packages/mobile/src/auth.ts';
+import { fetchMyComplaints, raiseComplaint } from '../packages/mobile/src/complaints.ts';
+import { fetchEarnings } from '../packages/mobile/src/earnings.ts';
 import { fetchTripView, holdSeats } from '../packages/mobile/src/passenger.ts';
+import { fetchMyRating, fetchTripRatings, rateRide } from '../packages/mobile/src/ratings.ts';
 import {
   SELFIE_BUCKET,
   createShareLink,
@@ -164,5 +167,42 @@ describe('a whole trip', () => {
 
     const live = await fetchTripLive(passenger, tripId);
     expect(live.status).toBe('completed');
+  });
+
+  it('shows the driver their fares and commission in Earnings, by trip (D99)', async () => {
+    const earnings = await fetchEarnings(driver);
+    const forTrip = earnings.entries.filter((e) => e.trip_id === tripId);
+    expect(forTrip.map((e) => e.entry_type).sort()).toEqual(['commission', 'trip_fare']);
+    expect(forTrip[0]!.trip_label).toMatch(/ to /);
+    expect(earnings.unsettled_paise).toBe(forTrip.reduce((sum, e) => sum + e.amount_paise, 0));
+  });
+
+  it('is rated both ways, once each (D101)', async () => {
+    expect(await fetchMyRating(passenger, bookingId)).toMatchObject({ given: null, can_rate: true });
+    await rateRide(passenger, bookingId, 5, 'On time and careful');
+    expect(await fetchMyRating(passenger, bookingId)).toMatchObject({ given: { stars: 5, comment: 'On time and careful' }, can_rate: false });
+    await expect(rateRide(passenger, bookingId, 1, '')).rejects.toMatchObject({ message: 'You have already rated this ride.' });
+
+    const before = await fetchTripRatings(driver, tripId);
+    expect(before).toEqual([expect.objectContaining({ booking_id: bookingId, passenger_names: 'Neha Joshi', seats: 1, stars: null, can_rate: true })]);
+    await rateRide(driver, bookingId, 4, '');
+    expect((await fetchTripRatings(driver, tripId))[0]).toMatchObject({ stars: 4, can_rate: false });
+
+    const { data: record } = await service.from('drivers').select('rating_avg, rating_count').eq('user_id', driverId).single();
+    expect(record).toEqual({ rating_avg: 5, rating_count: 1 });
+  });
+
+  it('takes a complaint from each side, each seeing only their own (D102)', async () => {
+    await raiseComplaint(passenger, bookingId, 'vehicle_condition', 'The AC did not work for the whole ride.');
+    await raiseComplaint(driver, bookingId, 'passenger_behaviour', 'The passenger was 20 minutes late to the pickup.');
+    const mine = await fetchMyComplaints(passenger);
+    expect(mine.filter((c) => c.booking_id === bookingId)).toEqual([
+      expect.objectContaining({ category: 'vehicle_condition', status: 'open', resolution: null, trip_label: expect.stringMatching(/ to /) }),
+    ]);
+    const theirs = await fetchMyComplaints(driver);
+    expect(theirs.filter((c) => c.booking_id === bookingId).map((c) => c.category)).toEqual(['passenger_behaviour']);
+    await expect(raiseComplaint(passenger, bookingId, 'other', 'Sending the same thing again.')).rejects.toMatchObject({
+      message: 'You already have an open complaint about this booking. We will reply to that one.',
+    });
   });
 });

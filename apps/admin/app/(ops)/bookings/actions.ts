@@ -16,25 +16,28 @@ export async function staffRefundAction(_previous: FormState, form: FormData): P
   const bookingId = idSchema.safeParse(form.get('bookingId'));
   const amountPaise = parseRupees(String(form.get('amount') ?? ''));
   const note = String(form.get('note') ?? '').trim();
+  // Driver at fault (D100): the refund comes out of the driver's earnings instead of Doorway's share.
+  const driverAtFault = form.get('driverAtFault') === 'on';
   if (!bookingId.success) return { error: 'This booking could not be found. Reload the page.' };
   if (amountPaise === null || amountPaise <= 0) return { error: 'Give the amount in rupees, like 150 or 150.50.' };
   if (note.length < 5 || note.length > 300) return { error: 'Say why this refund is given (5 to 300 characters).' };
 
   let status: 'processed' | 'pending' | 'failed';
   try {
-    ({ refundStatus: status } = await requestStaffRefund(staff.client, { bookingId: bookingId.data, amountPaise, note }));
+    ({ refundStatus: status } = await requestStaffRefund(staff.client, { bookingId: bookingId.data, amountPaise, note, driverAtFault }));
   } catch (error) {
     return { error: staffMessage(error, 'The refund could not be made. Reload the page and try again.') };
   }
   revalidatePath(`/bookings/${bookingId.data}`);
   revalidatePath('/', 'layout');
   const amount = formatINR(amountPaise);
+  const fromDriver = driverAtFault ? " It is taken from the driver's earnings." : '';
   return {
     error: null,
     done:
-      status === 'failed'
+      (status === 'failed'
         ? `${amount} recorded, but Razorpay did not take it. It is on the Payments page to send by hand.`
-        : `${amount} sent to Razorpay. It reaches the passenger in 5 to 7 working days.`,
+        : `${amount} sent to Razorpay. It reaches the passenger in 5 to 7 working days.`) + fromDriver,
   };
 }
 

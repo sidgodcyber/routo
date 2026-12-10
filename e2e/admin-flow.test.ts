@@ -192,6 +192,12 @@ describe('refunds staff decide on (D87)', () => {
 
     const tooMuch = await call(adminId, { action: 'staff-refund', bookingId, amountPaise: 55_001, note: 'More than is left' });
     expect(tooMuch).toEqual({ status: 400, body: { error: 'At most ₹550 can be refunded on this payment.' } });
+
+    // Driver at fault (D100): the same refund, taken from the driver's earnings and marked on the booking.
+    const fault = await call(adminId, { action: 'staff-refund', bookingId, amountPaise: 1_000, note: 'Driver at fault: rude to the passenger', driverAtFault: true });
+    expect(fault).toMatchObject({ status: 200, body: { refundStatus: 'processed' } });
+    const refunds = (await fetchBooking(admin, bookingId))!.refunds;
+    expect(refunds.map((r) => r.driver_at_fault)).toEqual([false, true]);
   });
 
   it('lists one Razorpay did not take, until staff record it as sent by hand', async () => {

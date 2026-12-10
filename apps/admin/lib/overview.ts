@@ -2,6 +2,7 @@
  * The overview (D83): what needs a person now, and today's trips. One
  * database call; it answers only for admins.
  */
+import { formatINR } from '@routo/shared';
 import { z } from 'zod';
 import type { AdminClient } from './kyc-review.ts';
 
@@ -23,6 +24,9 @@ const overviewSchema = z.object({
   kyc_oldest_at: z.string().nullable(),
   refunds_to_send: count,
   refunds_to_send_paise: count,
+  payouts_to_send: count,
+  payouts_to_send_paise: count,
+  payout_week_prepared: z.boolean(),
   trips_today: z.record(z.string(), count),
   seats_today: count,
   running_now: count,
@@ -84,6 +88,19 @@ export function attentionList(o: Overview, waited: (since: string) => string): A
       detail: o.refunds_to_send === 0 ? 'Razorpay has taken every refund.' : 'Razorpay did not take them; send from the bank and record the reference.',
       href: '/payments',
       tone: o.refunds_to_send > 0 ? 'warn' : 'none',
+    },
+    {
+      key: 'payouts',
+      label: 'Payouts to send',
+      count: o.payouts_to_send,
+      detail:
+        o.payouts_to_send > 0
+          ? `${formatINR(o.payouts_to_send_paise)} to drivers; send each by bank or UPI and record the reference.`
+          : o.payout_week_prepared
+            ? 'Last week is paid.'
+            : "Last week's payouts have not been prepared yet.",
+      href: '/payouts',
+      tone: o.payouts_to_send > 0 ? 'warn' : 'none',
     },
     {
       key: 'kyc',

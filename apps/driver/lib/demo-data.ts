@@ -114,6 +114,8 @@ export const DEMO_PARTNER_DATA: PartnerData = {
     kyc_status: 'approved',
     kyc_rejection_reason: null,
     kyc_submitted_at: '2026-10-02T09:25:00.000Z',
+    rating_avg: null,
+    rating_count: 0,
   },
   documents: DEMO_DOCUMENTS,
   vehicles: [

@@ -92,6 +92,8 @@ function Navigator() {
         <Stack.Screen name="chain/index" options={{ ...withHeader, title: 'Chain rides' }} />
         <Stack.Screen name="chain/[id]" options={{ ...withHeader, title: 'Chain journey' }} />
         <Stack.Screen name="chain/create" options={{ ...withHeader, title: 'Request chain route' }} />
+        <Stack.Screen name="complaints/index" options={{ ...withHeader, title: 'Your complaints' }} />
+        <Stack.Screen name="complaints/new" options={{ ...withHeader, title: 'Report a problem' }} />
       </Stack.Protected>
       {/* Phase 9 design previews, development builds only (D95). Outside the guards, so the
           sign-in screen can open them without a backend. */}

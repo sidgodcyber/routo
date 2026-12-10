@@ -154,6 +154,9 @@ describe('the overview (D83)', () => {
     kyc_oldest_at: null,
     refunds_to_send: 0,
     refunds_to_send_paise: 0,
+    payouts_to_send: 0,
+    payouts_to_send_paise: 0,
+    payout_week_prepared: true,
     trips_today: {},
     seats_today: 0,
     running_now: 0,
@@ -165,6 +168,7 @@ describe('the overview (D83)', () => {
       ['sos', 0, 'none'],
       ['complaints', 0, 'none'],
       ['refunds', 0, 'none'],
+      ['payouts', 0, 'none'],
       ['kyc', 0, 'none'],
       ['texts', 0, 'none'],
     ]);
@@ -174,5 +178,13 @@ describe('the overview (D83)', () => {
     const items = attentionList({ ...quiet, sos_open: 1, sos_oldest_open_at: '2026-12-02T10:00:00Z', complaints_open: 2, complaints_due_soon: 1 }, () => '4 min');
     expect(items[0]).toMatchObject({ key: 'sos', count: 1, tone: 'neg', detail: 'Nobody has picked up the oldest for 4 min.' });
     expect(items[1]).toMatchObject({ key: 'complaints', count: 0, tone: 'warn' });
+  });
+
+  it("asks for last week's payouts to be sent, with the total (D99)", () => {
+    const waiting = attentionList({ ...quiet, payouts_to_send: 3, payouts_to_send_paise: 1_234_500 }, () => '');
+    expect(waiting.find((i) => i.key === 'payouts')).toMatchObject({ count: 3, tone: 'warn', href: '/payouts' });
+    expect(waiting.find((i) => i.key === 'payouts')!.detail).toContain('₹12,345');
+    const unprepared = attentionList({ ...quiet, payout_week_prepared: false }, () => '');
+    expect(unprepared.find((i) => i.key === 'payouts')!.detail).toBe("Last week's payouts have not been prepared yet.");
   });
 });

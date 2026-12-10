@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '../../../../components/action-form.tsx';
 import { CATEGORY_LABEL } from '../../../../lib/complaints.ts';
 import { dateTime } from '../../../../lib/format.ts';
-import { BOOKING_PILL, fetchBooking } from '../../../../lib/lookup.ts';
+import { BOOKING_PILL, fetchBooking, fetchBookingRatings } from '../../../../lib/lookup.ts';
 import { requireAdmin } from '../../../../lib/session.ts';
 import { markRefundSentAction, staffRefundAction } from '../actions.ts';
 
@@ -35,6 +35,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const { client } = await requireAdmin();
   const b = UUID.test(id) ? await fetchBooking(client, id) : null;
   if (b === null) notFound();
+  const ratings = await fetchBookingRatings(client, b.id);
 
   const pill = BOOKING_PILL[b.status];
   const refunded = b.refunds.reduce((sum, r) => sum + r.amount_paise, 0);
@@ -194,6 +195,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                             {r.by !== null && <span className="muted"> · {r.by}</span>}
                           </div>
                           {r.note !== null && <div className="line2">{r.note}</div>}
+                          {r.driver_at_fault && <div className="line2">Taken from the driver’s earnings (driver at fault)</div>}
                           {r.status === 'failed' && (
                             <details className="inline-details">
                               <summary className="text-link">Record it as sent by hand</summary>
@@ -225,7 +227,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             <section className="panel open" aria-labelledby="refund-heading">
               <h2 id="refund-heading">Give a refund</h2>
               <p className="muted">
-                Up to {formatINR(b.refundable_paise)}. It comes from {BRAND.name}’s share; the driver’s earnings do not change. It goes back to how they paid.
+                Up to {formatINR(b.refundable_paise)}. It goes back to how they paid. It comes from {BRAND.name}’s share, unless the driver was at fault.
               </p>
               <ActionForm action={staffRefundAction} hidden={{ bookingId: b.id }} submit="Refund" tone="danger">
                 <label className="field">
@@ -235,6 +237,12 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 <label className="field">
                   <span>Why (kept with the refund)</span>
                   <input name="note" className="input" required minLength={5} maxLength={300} placeholder="For example: complaint about a 40-minute delay" />
+                </label>
+                <label className="check">
+                  <input type="checkbox" name="driverAtFault" />
+                  <span>
+                    Driver at fault: take it from the driver’s earnings. They see this reason in Earnings.
+                  </span>
                 </label>
               </ActionForm>
             </section>
@@ -263,6 +271,25 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                         {CATEGORY_LABEL[c.category as keyof typeof CATEGORY_LABEL] ?? 'Complaint'}, {dateTime(c.created_at)}
                       </Link>
                     ))}
+              </dd>
+            </div>
+            <div>
+              <dt>Ratings</dt>
+              <dd>
+                {ratings.ratings.length === 0
+                  ? 'None given'
+                  : ratings.ratings.map((r) => (
+                      <div key={r.direction}>
+                        {r.direction === 'passenger_to_driver' ? 'Passenger rated the driver' : 'Driver rated the passenger'}: {r.stars} of 5
+                        {r.comment !== null && <div className="muted">“{r.comment}”</div>}
+                      </div>
+                    ))}
+                {ratings.passenger.count > 0 && ratings.passenger.avg !== null && (
+                  <div className="muted">
+                    Passenger’s average from drivers: {ratings.passenger.avg.toFixed(1)} from {ratings.passenger.count}{' '}
+                    {ratings.passenger.count === 1 ? 'ride' : 'rides'}
+                  </div>
+                )}
               </dd>
             </div>
             <div>

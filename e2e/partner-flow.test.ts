@@ -31,6 +31,7 @@ import {
   signedFileUrls,
 } from '../apps/admin/lib/kyc-review.ts';
 import { UNREADABLE_NOTE, checkFiles } from '../apps/admin/lib/file-check.ts';
+import { fetchPayouts } from '../apps/admin/lib/payouts.ts';
 import { type RoutoClient, fetchAccount, friendlyError, requestOtp, saveProfile, verifyOtp } from '../packages/mobile/src/auth.ts';
 import {
   addVehicle,
@@ -45,7 +46,9 @@ import {
   submitKyc,
   uploadKycDocument,
 } from '../packages/mobile/src/partner.ts';
+import { fetchEarnings, fetchPayoutAccount, savePayoutAccount } from '../packages/mobile/src/earnings.ts';
 import { partnerStep } from '../packages/shared/src/app-gate.ts';
+import { parsePayoutAccount } from '../packages/shared/src/earnings.ts';
 import { toStoredPhone } from '../packages/shared/src/auth.ts';
 import type { Database } from '../packages/shared/src/database.types.ts';
 import { addDays, indiaToday } from '../packages/shared/src/india-time.ts';
@@ -466,5 +469,34 @@ describe('the driver adds a vehicle and lists trips', () => {
 
     // Rejecting it works, so the driver is asked for a new upload.
     await reviewDocument(admin, doc!.id, { decision: 'rejected', note: 'The file is damaged. Take the photo again.' });
+  });
+});
+
+describe('the driver is set up to be paid (D99)', () => {
+  it('adds bank and UPI details, sees them again, and changes them', async () => {
+    expect(await fetchPayoutAccount(driver, driverId)).toBeNull();
+    const first = parsePayoutAccount({ holder: 'Harish Bisht', account: '', confirmAccount: '', ifsc: '', upi: 'harish.bisht@okaxis' });
+    if (!first.ok) throw new Error('the UPI details should be accepted');
+    await savePayoutAccount(driver, driverId, first.account);
+    expect(await fetchPayoutAccount(driver, driverId)).toEqual(first.account);
+
+    const second = parsePayoutAccount({ holder: 'Harish Bisht', account: '1234 5678 9012', confirmAccount: '123456789012', ifsc: 'sbin0001234', upi: '' });
+    if (!second.ok) throw new Error('the bank details should be accepted');
+    await savePayoutAccount(driver, driverId, second.account);
+    expect(await fetchPayoutAccount(driver, driverId)).toEqual({
+      account_holder_name: 'Harish Bisht',
+      bank_account_number: '123456789012',
+      ifsc: 'SBIN0001234',
+      upi_vpa: null,
+    });
+  });
+
+  it('sees empty earnings before any trip has ended, and staff see the payouts page', async () => {
+    expect(await fetchEarnings(driver)).toEqual({ unsettled_paise: 0, pending_paise: 0, paid_total_paise: 0, entries: [], payouts: [] });
+    const view = await fetchPayouts(admin);
+    expect(view.week_end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(new Date(`${view.week_end}T00:00:00Z`).getUTCDay()).toBe(0);
+    // A driver cannot read the staff page.
+    await expect(fetchPayouts(driver as unknown as AdminClient)).rejects.toMatchObject({ code: 'RT001' });
   });
 });

@@ -186,7 +186,8 @@ async function cancelTrip(deps: Deps, userId: string, body: Record<string, unkno
 /**
  * A refund staff decide on, from the admin dashboard (D87): the database
  * checks the caller is an admin and caps the amount at what is left to
- * refund, then it goes to Razorpay like any other refund.
+ * refund, then it goes to Razorpay like any other refund. With
+ * `driverAtFault` the database also takes it from the driver's earnings.
  */
 async function staffRefund(deps: Deps, userId: string, body: Record<string, unknown>) {
   const bookingId = String(body.bookingId ?? '');
@@ -198,6 +199,8 @@ async function staffRefund(deps: Deps, userId: string, body: Record<string, unkn
     p_amount_paise: amountPaise,
     p_note: String(body.note ?? ''),
     p_user_id: userId,
+    // Staff found the driver at fault: the refund comes out of their earnings (D100).
+    p_driver_at_fault: body.driverAtFault === true,
   });
   return { refundId, refundStatus: await sendRefund(deps, refundId) };
 }

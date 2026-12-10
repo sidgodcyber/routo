@@ -109,6 +109,9 @@ function Navigator() {
         <Stack.Screen name="chain-requests" options={{ ...withHeader, title: 'Chain requests' }} />
         <Stack.Screen name="start/[id]" options={{ ...withHeader, title: 'Start trip' }} />
         <Stack.Screen name="manifest/[id]" options={{ ...withHeader, title: 'Passenger list' }} />
+        <Stack.Screen name="payout-account" options={{ ...withHeader, title: 'Bank or UPI' }} />
+        <Stack.Screen name="complaints/index" options={{ ...withHeader, title: 'Your complaints' }} />
+        <Stack.Screen name="complaints/new" options={{ ...withHeader, title: 'Report a problem' }} />
       </Stack.Protected>
     </Stack>
   );

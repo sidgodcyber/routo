@@ -3,6 +3,8 @@ import {
   type BookingSummary,
   cancelBooking,
   fetchBooking,
+  fetchMyRating,
+  rateRide,
   fetchCancellationQuote,
   releaseHold,
   useAction,
@@ -32,6 +34,7 @@ import {
   MessageScreen,
   Notice,
   PriceTag,
+  RatingCard,
   Screen,
   Stack,
   StatusBadge,
@@ -275,7 +278,23 @@ export default function Booking() {
         </View>
       </Card>
 
-      {booked && <CancelBooking bookingId={b.id} onCancelled={() => (demoActive ? undefined : void booking.reload())} />}
+      {stage === 'completed' && !demoActive && <RateDriver bookingId={b.id} />}
+
+      {!demoActive && (booked || stage === 'completed' || stage === 'cancelled') && (
+        <Button
+          label="Report a problem"
+          variant="quiet"
+          icon="chatbox-ellipses-outline"
+          onPress={() =>
+            router.push({
+              pathname: '/complaints/new' as never,
+              params: { bookingId: b.id, about: `Booking ${b.code}: ${b.pickup.hubName} to ${b.drop.hubName}, ${formatDayLabel(indiaDate(pickup))}` },
+            })
+          }
+        />
+      )}
+
+            {booked && <CancelBooking bookingId={b.id} onCancelled={() => (demoActive ? undefined : void booking.reload())} />}
 
       {!booked && (
         <AppText variant="small" tone="muted">
@@ -286,6 +305,29 @@ export default function Booking() {
   );
 }
 
+/** After the ride: the passenger rates the driver, once (D101). */
+function RateDriver({ bookingId }: { bookingId: string }) {
+  const { client } = useSession();
+  const rating = useLoad((c) => fetchMyRating(c, bookingId), [bookingId]);
+  const send = useAction();
+  if (rating.data === null) return null;
+  return (
+    <RatingCard
+      title="Rate your driver"
+      prompt="How was the ride? Your rating helps other passengers choose, and helps us look after drivers and passengers."
+      given={rating.data.given}
+      canRate={rating.data.can_rate}
+      rateUntil={rating.data.rate_until}
+      busy={send.busy}
+      error={send.error}
+      onSubmit={(stars, comment) => void send.run(() => rateRide(client, bookingId, stars, comment)).then((ok) => {
+        if (ok) void rating.reload();
+      })}
+    />
+  );
+}
+
+/** Why the booking was cancelled and where its refund stands. */
 function Cancelled({ b }: { b: BookingSummary }) {
   const refund = b.refunds[0];
   const byDriver = b.cancelledBy === 'driver';

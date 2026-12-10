@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ChainClaim, fetchAvailableClaims, searchTrips } from '@routo/mobile';
 import {
   BRAND,
+  ratingSummary,
   NO_RIDE_FILTERS,
   type RideFilters,
   type RideResult,
@@ -244,9 +245,10 @@ function RideCard({ ride, isBest, onPress }: { ride: RideResult; isBest: boolean
   const deal = rideDeal(ride);
   const meta = DEMO_RIDE_META[ride.trip_id];
   const duration = meta?.durationDisplay ?? durationLabel(pickup, drop);
-  const distanceKm = meta?.distanceKm ?? 310;
-  const ratingValue = ride.driver_rating !== null ? Number(ride.driver_rating).toFixed(1) : '4.8';
-  const tripsLabel = ride.driver_rating_count > 0 ? `(${ride.driver_rating_count})` : 'New';
+  // Distance and stops exist only in demo data; real rides do not have them yet, so nothing is invented.
+  const distanceKm = meta?.distanceKm ?? null;
+  // The average shows from MIN_RATINGS_SHOWN ratings (D101); before that, "New on Doorway".
+  const rating = ratingSummary(ride.driver_rating, ride.driver_rating_count);
 
   return (
     <Pressable
@@ -281,9 +283,11 @@ function RideCard({ ride, isBest, onPress }: { ride: RideResult; isBest: boolean
           <Text style={styles.timeLine}>
             {indiaTime(pickup)} → {indiaTime(drop)} <Text style={styles.mutedInline}>({duration})</Text>
           </Text>
-          <Text style={styles.kmLine}>
-            {distanceKm} km · {meta?.stopsCount === 0 ? 'Direct' : `${meta?.stopsCount ?? 1} stop(s)`}
-          </Text>
+          {distanceKm !== null && (
+            <Text style={styles.kmLine}>
+              {distanceKm} km · {meta?.stopsCount === 0 ? 'Direct' : `${meta?.stopsCount ?? 1} stop(s)`}
+            </Text>
+          )}
         </View>
 
         <View style={styles.priceCol}>
@@ -291,7 +295,9 @@ function RideCard({ ride, isBest, onPress }: { ride: RideResult; isBest: boolean
           <Text style={styles.perSeat}>per seat</Text>
           {deal !== null && (
             <View style={styles.saveTag}>
-              <Text style={styles.saveTagText}>Save {formatINR(deal.savingPaise)}</Text>
+              <Text style={styles.saveTagText}>
+                Save {formatINR(deal.savingPaise)} on the regular {formatINR(deal.comparedWithPaise)}
+              </Text>
             </View>
           )}
         </View>
@@ -321,10 +327,14 @@ function RideCard({ ride, isBest, onPress }: { ride: RideResult; isBest: boolean
         <View style={{ flex: 1 }}>
           <Text style={styles.driverName}>{ride.driver_name}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Ionicons name="star" size={12} color="#F59E0B" />
-            <Text style={styles.ratingText}>
-              {ratingValue} <Text style={styles.mutedInline}>{tripsLabel}</Text>
-            </Text>
+            {rating === null ? (
+              <Text style={styles.mutedInline}>New on {BRAND.name}</Text>
+            ) : (
+              <>
+                <Ionicons name="star" size={12} color={colors.accent} />
+                <Text style={styles.ratingText}>{rating}</Text>
+              </>
+            )}
             <Text style={styles.mutedInline}>· Verified</Text>
           </View>
         </View>

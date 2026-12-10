@@ -4,7 +4,7 @@ Everything built but **not yet tried on a real phone, or against the real Razorp
 
 Tick an item when it has been tried and works; if it fails, note the date and what happened under it, and leave it open. Add new items as each phase is built.
 
-Last updated 2 Dec 2026, after the fixes from the design-pass phone test.
+Last updated 3 Dec 2026, at the end of Phase 8 (payouts, Driver at fault, ratings, complaints in the apps). The remaining Phase 5 and 6 steps are checked together with everything else in one final phone test.
 
 ## Phases 3 and 4: fixes after the first phone test (1 Dec)
 
@@ -81,6 +81,25 @@ None of these has been on a phone yet. All of them are JavaScript only, so Expo 
 - [ ] **Vehicle model (Doorway Partner, Add a vehicle):** a list of common outstation vehicles, and **Other** shows the Make and Model boxes. Skipping it says "Choose the model, or Other".
 - [ ] **Doorway Partner Profile:** Driver verification (Your documents, with its status, or **Expires soon** when an approved document lapses within 30 days), then Your vehicles (plate, model, seats and status per vehicle, each opening its papers and expiry dates; **Add a vehicle**; "Add your first vehicle to start listing trips." when there is none), then Sign out.
 - [ ] **A registration already on Doorway:** adding a vehicle whose number another account has says "This vehicle is already registered on Doorway. Contact support if it's yours." The database refuses it whatever the app does (tested); the phone check is only the message.
+
+## Phase 8: payouts, Driver at fault, ratings, complaints (3 Dec)
+
+Tested in the database and end to end on the laptop; not yet tried on a phone or by a person on the dashboard. JavaScript only: **no new Doorway Partner build**.
+
+- [ ] **Doorway Partner, Earnings tab:** shows what the next weekly payout will pay (₹0 for a new driver), "Paid to you so far", and "Your fares appear here when you end a trip." After ending a trip: the trip with its route and date, Fares, Commission and "You earn".
+- [ ] **Bank or UPI details (Earnings → Where we pay you):** a wrong IFSC, a short account number, two account numbers that differ, or a UPI ID without "@" each say what is wrong; saving goes back to Earnings with the IFSC and "•••• last four" shown. Changing them later keeps working.
+- [ ] **Dashboard, Payouts page:** with a trip ended last week (Monday to Sunday), *Prepare last week's payouts* makes one payout for that driver with the amount and where to send it; pressing it again makes nothing new. *Record it as paid* with a UTR moves it to the history, and Doorway Partner's Earnings shows it as Paid with the reference. *Not sent this week* with a reason: the driver sees the reason, and the amount waits for the next week.
+- [ ] **Bank details changed just before a payout:** the Payouts page shows the warning to call the driver.
+- [ ] **Driver at fault:** on a booking's page, a refund with the box ticked is marked "Taken from the driver's earnings"; the driver sees "Refund taken from your earnings" and the reason under that trip in Earnings, and the amount comes off the next payout.
+- [ ] **Overview:** "Payouts to send" with the count and total.
+
+- [ ] **Ratings, Doorway:** after the driver ends the trip, the booking shows "Rate your driver"; Send rating stays disabled until a star is chosen; once sent, the stars and "A rating cannot be changed once sent." stay. Rides list: "New on Doorway" until a driver has 3 ratings, then the average and count.
+- [ ] **Ratings, Doorway Partner:** on an ended trip, each booking can be rated; Profile shows "Your rating" (or "Shown to passengers after 3 ratings. You have N.").
+- [ ] **Dashboard, booking page:** the Ratings row shows both ratings for that booking and the passenger's average.
+- [ ] **Complaints, Doorway:** "Report a problem" on a booking opens the form; choosing Safety shows the SOS notice and button; sending lands on Your complaints (Profile → Your complaints) with "Received" and the reply-by time. A second complaint on the same booking while the first is open is refused with a clear message.
+- [ ] **Complaints, Doorway Partner:** "Report a problem with this passenger" on an ended trip; the complaint shows under Profile → Your complaints.
+- [ ] **Complaint closed by staff:** the decision staff wrote appears in the app; staff notes never do.
+- [ ] **Keyboard on the complaint and bank-details forms:** the text box and the bottom button stay visible while typing.
 
 ## Before launch (not testable until then)
 

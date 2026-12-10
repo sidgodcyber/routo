@@ -71,7 +71,7 @@ export default async function ComplaintPage({ params }: { params: Promise<{ id: 
             <section className="decision" aria-label="Handle this complaint">
               <div className="decision-state">
                 <strong>{c.status === 'open' ? 'Nobody has taken this yet.' : mine ? 'This is yours.' : `${c.assigned_to_name ?? 'Someone'} is handling this.`}</strong>
-                <span className="muted">Call them first. When you close it, tell them what was decided.</span>
+                <span className="muted">Call them first if it needs talking through. What you write when you close it is shown to them in the app.</span>
               </div>
               <div className="decision-actions">
                 {!mine && <ActionForm action={takeComplaintAction} hidden={{ id: c.id }} submit={c.status === 'open' ? 'Take it' : 'Take it over'} tone="primary" className="inline-form" />}
@@ -94,8 +94,8 @@ export default async function ComplaintPage({ params }: { params: Promise<{ id: 
                     </label>
                   </fieldset>
                   <label className="field">
-                    <span>What was decided</span>
-                    <textarea name="resolution" className="textarea" required minLength={10} maxLength={2000} placeholder="For example: the driver was 40 minutes late; ₹100 refunded and the driver warned." />
+                    <span>What was decided (they see this in the app; notes stay with staff)</span>
+                    <textarea name="resolution" className="textarea" required minLength={10} maxLength={2000} placeholder="For example: the car was 40 minutes late. We refunded ₹100 and spoke to the driver." />
                   </label>
                 </ActionForm>
               </details>

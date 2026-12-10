@@ -62,6 +62,10 @@ export default async function OpsLayout({ children }: { children: ReactNode }) {
             <span>Payments</span>
             <Count n={o.refunds_to_send} label="refunds to send" />
           </NavLink>
+          <NavLink href="/payouts" match="/payouts">
+            <span>Payouts</span>
+            <Count n={o.payouts_to_send} label="payouts to send" />
+          </NavLink>
 
           <div className="nav-group" aria-hidden="true">
             Set up

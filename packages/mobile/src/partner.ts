@@ -30,6 +30,9 @@ export interface DriverRecord {
   kyc_status: KycStatus;
   kyc_rejection_reason: string | null;
   kyc_submitted_at: string | null;
+  /** From passengers' ratings (D101); shown once there are enough. */
+  rating_avg: number | null;
+  rating_count: number;
 }
 
 export interface VehicleRecord {
@@ -59,7 +62,7 @@ export async function fetchPartnerData(client: RoutoClient, userId: string): Pro
   const [driver, documents, vehicles] = await Promise.all([
     client
       .from('drivers')
-      .select('user_id, display_name, kyc_status, kyc_rejection_reason, kyc_submitted_at')
+      .select('user_id, display_name, kyc_status, kyc_rejection_reason, kyc_submitted_at, rating_avg, rating_count')
       .eq('user_id', userId)
       .maybeSingle(),
     client.from('driver_documents').select(DOCUMENT_COLUMNS).eq('driver_id', userId).order('created_at'),

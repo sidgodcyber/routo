@@ -1,5 +1,18 @@
-import { type TripDetail, cancelTrip, deleteDraftTrip, endTrip, fetchTrip, friendlyError, publishTrip, useAction, useSession } from '@routo/mobile';
-import { formatINR, formatIndiaDateTime, indiaTime } from '@routo/shared';
+import {
+  type TripDetail,
+  type TripRatingRow,
+  cancelTrip,
+  deleteDraftTrip,
+  endTrip,
+  fetchTrip,
+  fetchTripRatings,
+  friendlyError,
+  publishTrip,
+  rateRide,
+  useAction,
+  useSession,
+} from '@routo/mobile';
+import { BRAND, formatINR, formatIndiaDateTime, indiaTime } from '@routo/shared';
 import {
   AppText,
   Button,
@@ -8,6 +21,7 @@ import {
   JourneyLine,
   LoadingScreen,
   MessageScreen,
+  RatingCard,
   Row,
   Screen,
   StatusBadge,
@@ -15,7 +29,7 @@ import {
   ValueRow,
 } from '@routo/ui';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useDemo } from '../../lib/demo.tsx';
 import { SEAT_CLASS, TRIP_STATUS } from '../../lib/labels.ts';
@@ -156,7 +170,66 @@ export default function Trip() {
           <AppText tone="secondary">The passenger list is closed and no more seats can be booked.</AppText>
         </Card>
       )}
+      {shown.status === 'completed' && !demoActive && <RatePassengers tripId={shown.id} />}
     </Screen>
+  );
+}
+
+/** After the trip: the driver rates each booking's passengers, once each (D101). Only staff see these ratings. */
+function RatePassengers({ tripId }: { tripId: string }) {
+  const { client, serverIsLocal } = useSession();
+  const [rows, setRows] = useState<TripRatingRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    fetchTripRatings(client, tripId)
+      .then((next) => {
+        setRows(next);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(friendlyError(e, { serverIsLocal })));
+  }, [client, tripId, serverIsLocal]);
+  useEffect(load, [load]);
+
+  if (rows === null) return <ErrorBanner message={error} />;
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <AppText variant="heading">Rate your passengers</AppText>
+      {rows.map((row) => (
+        <RatePassenger key={row.booking_id} row={row} onSent={load} />
+      ))}
+    </>
+  );
+}
+
+function RatePassenger({ row, onSent }: { row: TripRatingRow; onSent: () => void }) {
+  const { client } = useSession();
+  const router = useRouter();
+  const send = useAction();
+  const names = row.passenger_names ?? `Booking ${row.booking_code}`;
+  return (
+    <>
+    <RatingCard
+      title={names}
+      prompt={`${row.seats === 1 ? '1 seat' : `${row.seats} seats`}, booking ${row.booking_code}. Only the ${BRAND.name} team sees this.`}
+      given={row.stars === null ? null : { stars: row.stars, comment: null }}
+      canRate={row.can_rate}
+      rateUntil={null}
+      busy={send.busy}
+      error={send.error}
+      onSubmit={(stars, comment) => void send.run(() => rateRide(client, row.booking_id, stars, comment)).then((ok) => ok && onSent())}
+    />
+    <Button
+      label={`Report a problem with ${row.seats === 1 ? 'this passenger' : 'these passengers'}`}
+      variant="quiet"
+      compact
+      icon="chatbox-ellipses-outline"
+      onPress={() =>
+        router.push({ pathname: '/complaints/new' as never, params: { bookingId: row.booking_id, about: `${names}, booking ${row.booking_code}` } })
+      }
+    />
+    </>
   );
 }
 

@@ -14,6 +14,7 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { ratingSummary, starWord } from '@routo/shared';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MARK from '../assets/mark.png';
 import WORDMARK from '../assets/wordmark.png';
@@ -72,7 +73,9 @@ export type IconName =
   | 'add'
   | 'remove'
   | 'close'
-  | 'checkmark';
+  | 'checkmark'
+  /** A chosen star in a rating; the outline star is the empty one. */
+  | 'star';
 
 export function Icon({ name, size: s = 'md', color = colors.textMuted }: { name: IconName; size?: keyof typeof size.icon; color?: string }) {
   return <Ionicons name={name} size={size.icon[s]} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
@@ -529,13 +532,54 @@ export function VerifiedBadge() {
   );
 }
 
-/** Ratings arrive in Phase 8; until a driver has some, this says so instead of a made-up score. */
-export function RatingPlaceholder({ rating, count, newLabel }: { rating: number | null; count: number; newLabel: string }) {
+/** A driver's average once they have enough ratings (D101); until then it says so, instead of a made-up score. */
+export function DriverRating({ rating, count, newLabel }: { rating: number | string | null; count: number; newLabel: string }) {
+  const summary = ratingSummary(rating, count);
   return (
     <View style={styles.inline}>
-      <Icon name="star-outline" size="sm" color={colors.textMuted} />
-      <AppText variant="caption" tone="muted">
-        {count > 0 && rating !== null ? `${rating.toFixed(1)} (${count})` : newLabel}
+      <Icon name={summary === null ? 'star-outline' : 'star'} size="sm" color={summary === null ? colors.textMuted : colors.accent} />
+      <AppText variant="caption" tone={summary === null ? 'muted' : 'secondary'}>
+        {summary ?? newLabel}
+      </AppText>
+    </View>
+  );
+}
+
+/** Five stars to tap, each a full touch target, with the word for the choice under them (D101). */
+export function StarPicker({ value, onChange, label }: { value: number; onChange: (stars: number) => void; label: string }) {
+  return (
+    <View style={styles.stack} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <AppText variant="label">{label}</AppText>
+      <View style={styles.stars}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Pressable
+            key={n}
+            onPress={() => onChange(n)}
+            accessibilityRole="radio"
+            accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}, ${starWord(n)}`}
+            accessibilityState={{ checked: value === n }}
+            style={({ pressed }) => [styles.star, pressed && styles.pressedSoft]}
+          >
+            <Icon name={n <= value ? 'star' : 'star-outline'} size="lg" color={n <= value ? colors.accent : colors.textMuted} />
+          </Pressable>
+        ))}
+      </View>
+      <AppText variant="small" tone="secondary">
+        {value === 0 ? 'Tap a star' : starWord(value)}
+      </AppText>
+    </View>
+  );
+}
+
+/** Stars already given, read-only: "★★★★☆ Good". */
+export function StarsGiven({ stars }: { stars: number }) {
+  return (
+    <View style={styles.inline} accessible accessibilityLabel={`${stars} ${stars === 1 ? 'star' : 'stars'}, ${starWord(stars)}`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Icon key={n} name={n <= stars ? 'star' : 'star-outline'} size="sm" color={n <= stars ? colors.accent : colors.textMuted} />
+      ))}
+      <AppText variant="caption" tone="secondary">
+        {starWord(stars)}
       </AppText>
     </View>
   );
@@ -666,6 +710,9 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   fill: { flex: 1 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  stack: { gap: spacing.sm },
+  stars: { flexDirection: 'row', gap: spacing.xs },
+  star: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   between: { justifyContent: 'space-between' },
   tabular: { fontVariant: ['tabular-nums'] },
   screen: { flex: 1, backgroundColor: colors.background },

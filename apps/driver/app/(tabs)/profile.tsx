@@ -1,5 +1,5 @@
 import { type VehicleRecord, useSession, useSignOut } from '@routo/mobile';
-import { type KycDocument, KYC_DOCS, expiringSoon, formatIndianDate, formatRegistration, kycChecklist } from '@routo/shared';
+import { type KycDocument, KYC_DOCS, MIN_RATINGS_SHOWN, expiringSoon, formatIndianDate, formatRegistration, kycChecklist, ratingSummary } from '@routo/shared';
 import { AccountScreen, AppText, Button, Card, ListRow, LoadingScreen, Notice, SectionHeader, StatusBadge } from '@routo/ui';
 import { type Href, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
@@ -51,6 +51,16 @@ export default function Profile() {
           {...(documentsBadge !== undefined && { right: <StatusBadge {...documentsBadge} /> })}
           onPress={() => router.push('/documents')}
         />
+        {data?.driver != null && (
+          <ListRow
+            icon="star-outline"
+            title="Your rating"
+            detail={
+              ratingSummary(data.driver.rating_avg, data.driver.rating_count) ??
+              `Shown to passengers after ${MIN_RATINGS_SHOWN} ratings. You have ${data.driver.rating_count}.`
+            }
+          />
+        )}
       </Card>
 
       <SectionHeader title="Your vehicles" />
@@ -62,6 +72,15 @@ export default function Profile() {
           <VehicleRow key={v.id} vehicle={v} documents={documents} onPress={() => router.push(`/vehicles/${v.id}` as Href)} />
         ))}
         {!demoActive && <Button label="Add a vehicle" variant="secondary" icon="add" onPress={() => router.push('/vehicles/new')} />}
+      </Card>
+
+      <Card>
+        <ListRow
+          icon="chatbox-ellipses-outline"
+          title="Your complaints"
+          detail="Problems you reported, and our replies"
+          onPress={() => router.push('/complaints' as Href)}
+        />
       </Card>
     </AccountScreen>
   );

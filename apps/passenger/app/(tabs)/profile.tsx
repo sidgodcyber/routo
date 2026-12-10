@@ -35,6 +35,12 @@ export default function Profile() {
           detail="Emergency alerts and helpline numbers"
           onPress={() => router.push('/sos')}
         />
+        <ListRow
+          icon="chatbox-ellipses-outline"
+          title="Your complaints"
+          detail="Problems you reported, and our replies"
+          onPress={() => router.push('/complaints' as Href)}
+        />
         {__DEV__ && (
           // Phase 9 design previews: static screens, development builds only (D95).
           <ListRow

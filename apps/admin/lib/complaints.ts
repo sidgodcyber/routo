@@ -3,18 +3,12 @@
  * database lists them only for admins and lets only admins change them. Each
  * status change is logged by the database itself.
  */
+import { COMPLAINT_CATEGORY_LABEL } from '@routo/shared';
 import { z } from 'zod';
 import type { AdminClient } from './kyc-review.ts';
 
-export const CATEGORY_LABEL = {
-  driver_behaviour: 'Driver behaviour',
-  vehicle_condition: 'Vehicle condition',
-  safety: 'Safety',
-  payment_or_refund: 'Payment or refund',
-  delay_or_no_show: 'Delay or no-show',
-  passenger_behaviour: 'Passenger behaviour',
-  other: 'Something else',
-} as const;
+/** The same words as the apps use (D102). */
+export const CATEGORY_LABEL = COMPLAINT_CATEGORY_LABEL;
 
 export type ComplaintCategory = keyof typeof CATEGORY_LABEL;
 export type ComplaintStatus = 'open' | 'in_review' | 'resolved' | 'rejected';

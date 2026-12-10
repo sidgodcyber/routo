@@ -325,14 +325,14 @@ isOneToOne: false
                   ]
                 },"ledger_entries": {
                   Row: {
-                    "amount_paise": number,"booking_leg_id": string | null,"booking_seat_id": string | null,"created_at": string,"created_by": string | null,"driver_id": string,"entry_type": Database["public"]['Enums']["ledger_entry_type"],"id": number,"note": string | null,"trip_id": string | null
+                    "amount_paise": number,"booking_leg_id": string | null,"booking_seat_id": string | null,"created_at": string,"created_by": string | null,"driver_id": string,"entry_type": Database["public"]['Enums']["ledger_entry_type"],"id": number,"note": string | null,"refund_id": string | null,"trip_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_paise": number,"booking_leg_id"?: string | null,"booking_seat_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_id": string,"entry_type": Database["public"]['Enums']["ledger_entry_type"],"id"?: never,"note"?: string | null,"trip_id"?: string | null
+                    "amount_paise": number,"booking_leg_id"?: string | null,"booking_seat_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_id": string,"entry_type": Database["public"]['Enums']["ledger_entry_type"],"id"?: never,"note"?: string | null,"refund_id"?: string | null,"trip_id"?: string | null
                   }
                   Update: {
-                    "amount_paise"?: number,"booking_leg_id"?: string | null,"booking_seat_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_id"?: string,"entry_type"?: Database["public"]['Enums']["ledger_entry_type"],"id"?: never,"note"?: string | null,"trip_id"?: string | null
+                    "amount_paise"?: number,"booking_leg_id"?: string | null,"booking_seat_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_id"?: string,"entry_type"?: Database["public"]['Enums']["ledger_entry_type"],"id"?: never,"note"?: string | null,"refund_id"?: string | null,"trip_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -359,6 +359,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "drivers"
       referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "ledger_entries_refund_id_fkey"
+      columns: ["refund_id"]
+isOneToOne: true
+      referencedRelation: "refunds"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "ledger_entries_trip_id_fkey"
       columns: ["trip_id"]
@@ -1027,6 +1033,9 @@ isOneToOne: false
               "refund_id": string,"refund_paise": number
             }[]
                            },
+"booking_ratings_admin":
+{ Args: { "p_booking_id": string }; Returns: Json
+                           },
 "booking_search":
 { Args: { "p_query": string }; Returns: {
               "code": string,"created_at": string,"departure_at": string,"id": string,"passenger_name": string,"passenger_phone": string,"seats": number,"status": Database["public"]['Enums']["booking_status"],"total_paise": number,"trip_id": string,"trip_label": string
@@ -1051,6 +1060,9 @@ isOneToOne: false
               "assigned_to_name": string,"booking_code": string,"category": Database["public"]['Enums']["complaint_category"],"created_at": string,"id": string,"raised_by_driver": boolean,"raised_by_name": string,"raised_by_phone": string,"resolved_at": string,"respond_by": string,"status": Database["public"]['Enums']["complaint_status"],"summary": string,"trip_label": string
             }[]
                            },
+"complaint_raise":
+{ Args: { "p_booking_id": string,"p_category": Database["public"]['Enums']["complaint_category"],"p_description": string }; Returns: string
+                           },
 "create_trip":
 { Args: { "p_base_seat_price_paise": number,"p_departure_at": string,"p_drop_hub_ids": (string)[],"p_is_return_deal"?: boolean,"p_notes"?: string,"p_pickup_hub_ids": (string)[],"p_publish"?: boolean,"p_route_id": string,"p_seat_adjustments"?: Json,"p_vehicle_id": string }; Returns: string
                            },
@@ -1067,6 +1079,17 @@ isOneToOne: false
                            },
 "my_account":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_complaints":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "booking_code": string,"booking_id": string,"category": Database["public"]['Enums']["complaint_category"],"created_at": string,"departure_at": string,"description": string,"id": string,"resolution": string,"resolved_at": string,"respond_by": string,"status": Database["public"]['Enums']["complaint_status"],"trip_label": string
+            }[]
+                           },
+"my_earnings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_rating":
+{ Args: { "p_booking_id": string }; Returns: Json
                            },
 "ops_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1090,14 +1113,29 @@ isOneToOne: false
 "payment_record_order":
 { Args: { "p_amount_paise": number,"p_booking_id": string,"p_order_id": string }; Returns: string
                            },
+"payout_mark_paid":
+{ Args: { "p_payout_id": string,"p_reference": string }; Returns: undefined
+                           },
+"payout_release":
+{ Args: { "p_failed": boolean,"p_note": string,"p_payout_id": string }; Returns: undefined
+                           },
+"payouts_admin_view":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"payouts_prepare":
+{ Args: { "p_week_end"?: string }; Returns: number
+                           },
 "publish_trip":
 { Args: { "p_trip_id": string }; Returns: undefined
+                           },
+"rate_ride":
+{ Args: { "p_booking_id": string,"p_comment"?: string,"p_stars": number }; Returns: undefined
                            },
 "refund_by_provider_id":
 { Args: { "p_provider_refund_id": string }; Returns: string
                            },
 "refund_by_staff":
-{ Args: { "p_amount_paise": number,"p_booking_id": string,"p_note": string,"p_user_id": string }; Returns: string
+{ Args: { "p_amount_paise": number,"p_booking_id": string,"p_driver_at_fault"?: boolean,"p_note": string,"p_user_id": string }; Returns: string
                            },
 "refund_mark_sent":
 { Args: { "p_reference": string,"p_refund_id": string }; Returns: undefined
@@ -1194,6 +1232,11 @@ isOneToOne: false
                            },
 "trip_manifest":
 { Args: { "p_trip_id": string }; Returns: Json
+                           },
+"trip_ratings":
+{ Args: { "p_trip_id": string }; Returns: {
+              "booking_code": string,"booking_id": string,"can_rate": boolean,"passenger_names": string,"seats": number,"stars": number
+            }[]
                            },
 "trip_seat_map":
 { Args: { "p_trip_id": string }; Returns: {

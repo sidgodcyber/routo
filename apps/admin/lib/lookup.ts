@@ -116,6 +116,7 @@ const bookingSchema = z.object({
       created_at: z.string(),
       processed_at: z.string().nullable(),
       by: z.string().nullable(),
+      driver_at_fault: z.boolean(),
     }),
   ),
   refundable_paise: z.number(),
@@ -129,6 +130,27 @@ export async function fetchBooking(client: AdminClient, id: string): Promise<Boo
   const { data, error } = await client.rpc('booking_admin_view', { p_id: id });
   if (error) throw error;
   return data === null ? null : bookingSchema.parse(data);
+}
+
+const bookingRatingsSchema = z.object({
+  ratings: z.array(
+    z.object({
+      direction: z.enum(['passenger_to_driver', 'driver_to_passenger']),
+      stars: z.number().int(),
+      comment: z.string().nullable(),
+      created_at: z.string(),
+    }),
+  ),
+  passenger: z.object({ avg: z.number().nullable(), count: z.number().int() }),
+});
+
+export type BookingRatings = z.infer<typeof bookingRatingsSchema>;
+
+/** The ratings given on a booking, both ways, and the passenger's average from drivers (D101). */
+export async function fetchBookingRatings(client: AdminClient, id: string): Promise<BookingRatings> {
+  const { data, error } = await client.rpc('booking_ratings_admin', { p_booking_id: id });
+  if (error) throw error;
+  return bookingRatingsSchema.parse(data);
 }
 
 export interface DayTrip {
@@ -219,7 +241,7 @@ export async function selfieUrl(client: AdminClient, path: string): Promise<stri
  */
 export async function requestStaffRefund(
   client: AdminClient,
-  input: { bookingId: string; amountPaise: number; note: string },
+  input: { bookingId: string; amountPaise: number; note: string; driverAtFault: boolean },
 ): Promise<{ refundStatus: 'processed' | 'pending' | 'failed' }> {
   const env = supabaseEnv();
   if (!env.ok) throw new Error(env.problem);

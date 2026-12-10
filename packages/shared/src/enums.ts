@@ -40,6 +40,9 @@ export const DB_ENUMS = {
     'other',
   ],
   complaint_status: ['open', 'in_review', 'resolved', 'rejected'],
+  route_claim_status: ['pending', 'active', 'completed', 'cancelled'],
+  route_claim_segment_status: ['accepted', 'active', 'completed', 'cancelled'],
+  chain_booking_status: ['confirmed', 'cancelled', 'completed'],
 } as const;
 
 export type DbEnumName = keyof typeof DB_ENUMS;

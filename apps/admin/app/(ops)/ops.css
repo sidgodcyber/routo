@@ -710,3 +710,19 @@ section.panel.open h2 {
     width: auto;
   }
 }
+
+/* A checkbox with its sentence beside it, such as "Driver at fault". */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 20px;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+  flex: none;
+}
